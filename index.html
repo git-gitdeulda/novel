@@ -1,0 +1,4261 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#171513" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>서사 워크벤치 — Gemini × 피클 소설 완고 오케스트레이터</title>
+  <style>
+    :root {
+      --bg: #f8f5ef;
+      --bg-elev: #ffffff;
+      --bg-soft: #f1ece3;
+      --bg-hover: #eae3d6;
+      --border: #e2dad0;
+      --border-strong: #cfc4b5;
+      --text: #1f2226;
+      --text-muted: #626870;
+      --text-faint: #898f96;
+      --accent: #2f3e46;
+      --gemini: #364fc7;
+      --gemini-bg: #edf2ff;
+      --gemini-border: #bac8ff;
+      --pickle: #0c7c6d;
+      --pickle-bg: #e6fcf5;
+      --pickle-border: #96f2d7;
+      --danger: #c92a2a;
+      --danger-bg: #fff5f5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #2b8a3e;
+      --ok-bg: #ebfbee;
+      --hl-trans-bg: rgba(245, 158, 11, 0.22);
+      --hl-trans-bd: #d97706;
+      --hl-cliche-bg: rgba(244, 63, 94, 0.20);
+      --hl-cliche-bd: #e11d48;
+      --hl-emotion-bg: rgba(139, 92, 246, 0.20);
+      --hl-emotion-bd: #7c3aed;
+      --hl-custom-bg: rgba(220, 38, 38, 0.22);
+      --hl-custom-bd: #dc2626;
+      --shadow-sm: 0 1px 2px rgba(25, 22, 18, 0.05);
+      --shadow-md: 0 6px 20px rgba(25, 22, 18, 0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #171513;
+      --bg-elev: #211e1b;
+      --bg-soft: #2a2622;
+      --bg-hover: #332e29;
+      --border: #3a342e;
+      --border-strong: #4e463e;
+      --text: #ebe5dc;
+      --text-muted: #aaa195;
+      --text-faint: #7d756b;
+      --accent: #d8cfc2;
+      --gemini: #91a7ff;
+      --gemini-bg: rgba(76, 110, 245, 0.16);
+      --gemini-border: rgba(116, 143, 252, 0.35);
+      --pickle: #63e6be;
+      --pickle-bg: rgba(12, 124, 109, 0.22);
+      --pickle-border: rgba(99, 230, 190, 0.35);
+      --danger: #ff8787;
+      --danger-bg: rgba(201, 42, 42, 0.18);
+      --warn: #ffd43b;
+      --warn-bg: rgba(217, 119, 6, 0.18);
+      --ok: #8ce99a;
+      --ok-bg: rgba(43, 138, 62, 0.20);
+      --hl-trans-bg: rgba(245, 158, 11, 0.28);
+      --hl-trans-bd: #fbbf24;
+      --hl-cliche-bg: rgba(244, 63, 94, 0.28);
+      --hl-cliche-bd: #fb7185;
+      --hl-emotion-bg: rgba(167, 139, 250, 0.28);
+      --hl-emotion-bd: #c4b5fd;
+      --hl-custom-bg: rgba(248, 113, 113, 0.30);
+      --hl-custom-bd: #f87171;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* App Shell with Left Sidebar */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 50;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 2px 6px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-section-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-faint);
+      padding: 0 8px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 3px; }
+    .side-tab {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .side-tab:hover { background: var(--bg-soft); color: var(--text); }
+    .side-tab.active {
+      background: var(--bg-soft);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .side-tab-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .side-subnav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 2px 0 4px 26px;
+    }
+    .side-subbtn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .side-subbtn:hover { background: var(--bg-soft); color: var(--text); }
+    .side-subbtn.active { color: var(--gemini); font-weight: 700; background: var(--gemini-bg); }
+    .side-subbtn.pickle-dot::after {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--pickle);
+      flex-shrink: 0;
+    }
+    /* Expandable Scene Tree in Sidebar (글쓰기) */
+    .side-scene-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 0 6px 8px;
+    }
+    .side-scene-group {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .side-scene-group.active-scene {
+      border-color: var(--border-strong);
+      background: var(--bg-soft);
+    }
+    .side-scene-head {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 7px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 12.2px;
+      font-weight: 700;
+    }
+    .side-scene-head:hover { background: var(--bg-hover); }
+    .side-scene-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .side-scene-chev {
+      font-size: 10px;
+      color: var(--text-faint);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+    .side-scene-group.expanded .side-scene-chev { transform: rotate(90deg); }
+    .side-scene-steps {
+      display: none;
+      flex-direction: column;
+      gap: 1px;
+      padding: 2px 6px 6px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .side-scene-group.expanded .side-scene-steps { display: flex; }
+    .side-step-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.8px;
+      font-weight: 500;
+      padding: 4px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .side-step-item:hover { background: var(--bg-soft); color: var(--text); }
+    .side-step-item.active {
+      background: var(--gemini-bg);
+      color: var(--gemini);
+      font-weight: 700;
+    }
+    .side-step-item.is-pickle.active {
+      background: var(--pickle-bg);
+      color: var(--pickle);
+    }
+    .step-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .step-dot.done {
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+    .step-dot.pickle {
+      border-color: var(--pickle);
+    }
+    .step-dot.pickle.done {
+      background: var(--pickle);
+      border-color: var(--pickle);
+    }
+    .side-mini-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      flex-shrink: 0;
+    }
+    .side-mini-badge.zero {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+    .side-progress-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      padding: 10px 10px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side-prog-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.8px;
+      color: var(--text-muted);
+    }
+    .side-prog-val {
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .side-target-input {
+      width: 78px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .side-prog-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 1px;
+    }
+    .side-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--pickle);
+      transition: width 0.25s ease;
+    }
+    .sidebar-footer .btn { padding: 6px 9px; font-size: 12px; }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sidebar-footer .btn { width: 100%; justify-content: flex-start; }
+    .app-content { min-width: 0; display: flex; flex-direction: column; }
+    .btn.mobile-menu-btn { display: none; }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.45);
+      z-index: 45;
+    }
+    .sidebar-overlay.open { display: block; }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 260px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .btn.mobile-menu-btn { display: inline-flex; }
+    }
+
+    /* Guided 3-line world fields */
+    .guided-world-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .guided-field {
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+    .guided-field-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 0;
+      text-align: center;
+    }
+    .badge-excluded {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      color: var(--text-faint);
+      border: 1px solid var(--border);
+      margin-left: 4px;
+    }
+
+    /* Bottom Collapsible Horizontal Story Timeline */
+    .story-timeline {
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(25, 22, 18, 0.05);
+      margin-top: auto;
+    }
+    html[data-theme="dark"] .story-timeline {
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35);
+    }
+    .timeline-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .timeline-bar-head:hover { background: var(--bg-soft); }
+    .timeline-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.2px;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 0;
+    }
+    .timeline-meta {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timeline-track-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      overflow-x: auto;
+      padding: 6px 20px 12px;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      border-top: 1px solid var(--border);
+    }
+    .story-timeline.collapsed .timeline-track-wrap { display: none; }
+    .tl-node {
+      flex: 0 0 210px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg);
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+      position: relative;
+    }
+    .tl-node:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-soft);
+      transform: translateY(-1px);
+    }
+    .tl-node.active {
+      border-color: var(--gemini);
+      background: var(--gemini-bg);
+      box-shadow: 0 0 0 1px var(--gemini);
+    }
+    .tl-connector {
+      flex: 0 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-faint);
+      font-size: 13px;
+      position: relative;
+    }
+    .tl-connector::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.5px;
+      background: var(--border-strong);
+      z-index: 0;
+    }
+    .tl-connector span {
+      position: relative;
+      z-index: 1;
+      background: var(--bg-elev);
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .tl-node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+    .tl-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tl-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .tl-dot.st-idea { background: var(--text-faint); }
+    .tl-dot.st-research { background: var(--pickle); }
+    .tl-dot.st-draft { background: var(--gemini); }
+    .tl-dot.st-polish { background: var(--warn); }
+    .tl-dot.st-done { background: var(--ok); }
+    .tl-snippet {
+      font-size: 11.2px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tl-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 2px;
+      font-size: 10.5px;
+      color: var(--text-faint);
+    }
+    .tl-hook-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(180, 83, 9, 0.25);
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .timeline-bar-head, .timeline-track-wrap { padding-left: 12px; padding-right: 12px; }
+      .tl-node { flex-basis: 185px; }
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--bg-elev);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    html[data-theme="dark"] .brand-mark {
+      background: #e8dfd2;
+      color: #171513;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sample-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid rgba(180, 83, 9, 0.25);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-soft); border-color: var(--border-strong); }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg-elev);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+    html[data-theme="dark"] .btn-primary { color: #171513; }
+    .btn-gemini {
+      background: var(--gemini);
+      color: #fff;
+      border-color: var(--gemini);
+    }
+    .btn-gemini:hover { opacity: 0.92; background: var(--gemini); }
+    html[data-theme="dark"] .btn-gemini { color: #111528; }
+    .btn-pickle {
+      background: var(--pickle);
+      color: #fff;
+      border-color: var(--pickle);
+    }
+    .btn-pickle:hover { opacity: 0.92; background: var(--pickle); }
+    html[data-theme="dark"] .btn-pickle { color: #08201b; }
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(201, 42, 42, 0.35);
+      background: var(--danger-bg);
+    }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-ghost { border-color: transparent; background: transparent; }
+    .btn-ghost:hover { background: var(--bg-soft); border-color: transparent; }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--gemini);
+      box-shadow: 0 0 0 3px var(--gemini-bg);
+    }
+    .textarea { resize: vertical; line-height: 1.65; }
+    .textarea.prose {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      line-height: 1.85;
+      letter-spacing: -0.005em;
+    }
+    .textarea.mono {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      background: var(--bg-soft);
+    }
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-faint);
+      margin-top: 4px;
+    }
+
+    /* Tabs */
+    .nav-bar {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .tab-badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .tab-badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Main Layout */
+    .main {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-orch { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 16px; align-items: start; }
+    .grid-linter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+    @media (max-width: 960px) {
+      .grid-orch, .grid-linter, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .header-inner { padding: 10px 12px; }
+      .main { padding: 14px 12px 36px; }
+      .card { padding: 14px; }
+    }
+
+    /* Tool Badges */
+    .tool-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .tool-gemini { background: var(--gemini-bg); color: var(--gemini); border-color: var(--gemini-border); }
+    .tool-pickle { background: var(--pickle-bg); color: var(--pickle); border-color: var(--pickle-border); }
+    .tool-local { background: var(--bg-soft); color: var(--text-muted); border-color: var(--border); }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 500px) {
+      .stepper { grid-template-columns: 1fr; }
+    }
+    .step-btn {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .step-btn:hover { background: var(--bg-soft); }
+    .step-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(47, 62, 70, 0.12);
+      background: var(--bg-elev);
+    }
+    .step-btn.active.is-gemini { border-color: var(--gemini); box-shadow: 0 0 0 2px var(--gemini-bg); }
+    .step-btn.active.is-pickle { border-color: var(--pickle); box-shadow: 0 0 0 2px var(--pickle-bg); }
+    .step-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .step-num { font-size: 11px; font-weight: 700; color: var(--text-faint); }
+    .step-label { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+    .step-desc { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Token Meter */
+    .token-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .token-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .token-big {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .token-save {
+      font-weight: 700;
+      color: var(--ok);
+      background: var(--ok-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Toggle Chips */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+    .chip-toggle.on {
+      background: var(--accent);
+      color: var(--bg-elev);
+      border-color: var(--accent);
+    }
+    html[data-theme="dark"] .chip-toggle.on { color: #171513; }
+    .chip-toggle.filter-trans.on { background: var(--hl-trans-bd); border-color: var(--hl-trans-bd); color: #fff; }
+    .chip-toggle.filter-cliche.on { background: var(--hl-cliche-bd); border-color: var(--hl-cliche-bd); color: #fff; }
+    .chip-toggle.filter-emotion.on { background: var(--hl-emotion-bd); border-color: var(--hl-emotion-bd); color: #fff; }
+    .chip-toggle.filter-custom.on { background: var(--hl-custom-bd); border-color: var(--hl-custom-bd); color: #fff; }
+
+    /* Highlighted Prose Preview */
+    .hl-preview {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      line-height: 1.9;
+      white-space: pre-wrap;
+      word-break: keep-all;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      min-height: 220px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    mark.lint-hl {
+      border-radius: 4px;
+      padding: 0 2px;
+      color: inherit;
+      cursor: help;
+    }
+    mark.hl-trans { background: var(--hl-trans-bg); border-bottom: 2px solid var(--hl-trans-bd); }
+    mark.hl-cliche { background: var(--hl-cliche-bg); border-bottom: 2px solid var(--hl-cliche-bd); }
+    mark.hl-emotion { background: var(--hl-emotion-bg); border-bottom: 2px solid var(--hl-emotion-bd); }
+    mark.hl-custom { background: var(--hl-custom-bg); border-bottom: 2px solid var(--hl-custom-bd); }
+
+    .lint-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .lint-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: var(--bg-elev);
+      font-size: 13px;
+    }
+    .lint-item-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .lint-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .tag-trans { background: var(--hl-trans-bg); color: var(--warn); }
+    .tag-cliche { background: var(--hl-cliche-bg); color: var(--hl-cliche-bd); }
+    .tag-emotion { background: var(--hl-emotion-bg); color: var(--hl-emotion-bd); }
+    .tag-custom { background: var(--hl-custom-bg); color: var(--danger); }
+    .tag-rhythm { background: var(--gemini-bg); color: var(--gemini); }
+    .lint-sentence { font-family: var(--font-serif); font-size: 13.5px; color: var(--text); margin: 4px 0; line-height: 1.65; }
+    .lint-tip { font-size: 12px; color: var(--text-muted); }
+
+    /* Score Circle */
+    .score-wrap { display: flex; align-items: center; gap: 14px; }
+    .score-num { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .score-label { font-size: 12px; color: var(--text-muted); }
+
+    /* Bible Sub-tabs */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sub-tab {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-tab.active {
+      background: var(--accent);
+      color: var(--bg-elev);
+      border-color: var(--accent);
+    }
+    html[data-theme="dark"] .sub-tab.active { color: #171513; }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      background: var(--bg-elev);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .st-idea { background: var(--bg-soft); color: var(--text-muted); }
+    .st-research { background: var(--pickle-bg); color: var(--pickle); }
+    .st-draft { background: var(--gemini-bg); color: var(--gemini); }
+    .st-polish { background: var(--warn-bg); color: var(--warn); }
+    .st-done { background: var(--ok-bg); color: var(--ok); }
+
+    /* KPI Stats */
+    .stat-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 11.5px; color: var(--text-faint); margin-top: 3px; }
+
+    /* Board */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(170px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .board-col {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .board-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .board-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Chart */
+    .mini-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 140px;
+      padding: 14px 8px 4px;
+    }
+    .chart-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+    }
+    .chart-bar {
+      width: 100%;
+      max-width: 38px;
+      border-radius: 6px 6px 2px 2px;
+      background: var(--gemini);
+      min-height: 4px;
+      transition: height 0.25s ease;
+    }
+    .chart-bar.today { background: var(--pickle); }
+    .chart-val { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .chart-lbl { font-size: 11px; color: var(--text-faint); }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .modal-body { font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--text);
+      color: var(--bg-elev);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: toastIn 0.2s ease;
+      max-width: 320px;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .muted { color: var(--text-muted); font-size: 12.5px; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    /* User Guide Modal */
+    .modal.modal-guide {
+      max-width: 680px;
+      padding: 22px 24px;
+    }
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .guide-section {
+      margin-bottom: 18px;
+    }
+    .guide-section:last-child { margin-bottom: 0; }
+    .guide-h {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .guide-num {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg-elev);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .guide-num { color: #171513; }
+    .guide-p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin: 0 0 6px;
+    }
+    .guide-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .guide-step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      font-size: 12.8px;
+      line-height: 1.55;
+    }
+    .guide-step-badge {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .guide-callout {
+      border: 1px solid var(--pickle-border);
+      background: var(--pickle-bg);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .guide-callout strong { color: var(--pickle); }
+    .guide-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    .guide-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-guide {
+      border-color: var(--gemini-border);
+      background: var(--gemini-bg);
+      color: var(--gemini);
+      font-weight: 600;
+    }
+    .btn-guide:hover {
+      background: var(--gemini-bg);
+      border-color: var(--gemini);
+      opacity: 0.92;
+    }
+
+    /* Character Relationship Graph (인물 관계도) */
+    .rel-graph-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      overflow: hidden;
+      position: relative;
+      height: 300px;
+      touch-action: none;
+    }
+    .rel-graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .rel-edge-line {
+      stroke: var(--border-strong);
+      stroke-width: 2;
+    }
+    .rel-edge-label-bg {
+      fill: var(--bg-elev);
+      stroke: var(--border-strong);
+      stroke-width: 1;
+    }
+    .rel-edge-label-txt {
+      fill: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+    }
+    .rel-node-group { cursor: grab; }
+    .rel-node-group:active { cursor: grabbing; }
+    .rel-node-rect {
+      fill: var(--bg-elev);
+      stroke: var(--gemini);
+      stroke-width: 1.8;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
+    }
+    .rel-node-name {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+    }
+    .rel-node-role {
+      fill: var(--text-muted);
+      font-size: 10px;
+      font-family: var(--font-sans);
+    }
+    .rel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .rel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="appSidebar" aria-label="워크플로우 탐색">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;">서사 워크벤치</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Gemini × 피클 오케스트레이터</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sidebar-section-lbl">집필 워크플로우</div>
+        <nav class="side-nav">
+          <button class="side-tab active nav-tab" data-tab="bible">
+            <span class="side-tab-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
+              <span>글 설정</span>
+            </span>
+            <span class="tab-badge" id="badgeBibleCount">0</span>
+          </button>
+          <div class="side-subnav" id="sideBibleSubnav">
+            <button class="side-subbtn active" data-side-bible="chars">1. 인물</button>
+            <button class="side-subbtn" data-side-bible="plot"><span>2. 사건 · 플롯</span><span class="side-mini-badge" id="badgeForeshadowOpen">0</span></button>
+            <button class="side-subbtn" data-side-bible="world">3. 배경</button>
+            <button class="side-subbtn" data-side-bible="theme">4. 주제</button>
+            <button class="side-subbtn" data-side-bible="pov">5. 시점</button>
+            <button class="side-subbtn" data-side-bible="style">6. 문체</button>
+          </div>
+
+          <button class="side-tab nav-tab" data-tab="orch">
+            <span class="side-tab-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              <span>글쓰기</span>
+            </span>
+          </button>
+          <div class="side-scene-tree" id="sideOrchSubnav" style="display:none;"></div>
+
+          <button class="side-tab nav-tab" data-tab="linter">
+            <span class="side-tab-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span>AI 문체 감지기</span>
+            </span>
+            <span class="tab-badge warn" id="badgeLintCount">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-section-lbl" style="padding-left:2px;">진행 현황</div>
+        <div class="side-progress-box">
+          <div class="side-prog-row">
+            <span>전체 원고 글자 수</span>
+            <span class="side-prog-val" id="statTotalChars">0자</span>
+          </div>
+          <div class="side-prog-row">
+            <span>설정 글자 수</span>
+            <span style="display:inline-flex;align-items:center;gap:3px;">
+              <input class="side-target-input" type="number" id="targetCharsInput" min="1000" step="1000" aria-label="설정 글자 수" />
+              <span style="font-size:11px;color:var(--text-faint);">자</span>
+            </span>
+          </div>
+          <div class="side-prog-row">
+            <span>목표 달성률</span>
+            <span class="side-prog-val" id="statPct">0%</span>
+          </div>
+          <div class="side-prog-track"><div class="side-prog-fill" id="statPctBar" style="width:0%;"></div></div>
+          <div class="side-prog-row" style="margin-top:2px;">
+            <span>완료 / 전체 장 수</span>
+            <span class="side-prog-val" id="statDoneScenes">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="sidebar-section-lbl" style="padding-left:2px;margin-top:8px;">설정</div>
+        <button class="btn btn-sm" id="btnBackupJson">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline></svg>
+          프로젝트 JSON 백업
+        </button>
+        <button class="btn btn-sm" id="btnImportJson">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          JSON 불러오기
+        </button>
+        <div class="grid-2" style="gap:5px;">
+          <button class="btn btn-sm" id="btnExportTxt" style="justify-content:center;">TXT 내보내기</button>
+          <button class="btn btn-sm" id="btnExportMd" style="justify-content:center;">MD 내보내기</button>
+        </div>
+        <button class="btn btn-sm" id="btnResetSample">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          샘플 프로젝트 불러오기
+        </button>
+        <button class="btn btn-danger btn-sm" id="btnNewBlankProject">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          빈 프로젝트 만들기
+        </button>
+        <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
+      </div>
+    </aside>
+
+    <div class="app-content">
+      <header class="app-header">
+        <div class="header-inner">
+          <div class="brand">
+            <button class="btn btn-sm btn-ghost mobile-menu-btn" id="btnMobileMenu" aria-label="메뉴 열기" style="padding:5px 7px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <div style="min-width:0;">
+              <div class="brand-title">
+                <span id="headerProjectTitle">잘 사는 방법</span>
+                <span id="sampleBadge" class="sample-pill">샘플 데이터</span>
+              </div>
+              <div class="brand-sub">
+                <span class="tool-badge tool-gemini" style="padding:0 6px;font-size:10.5px;">Gemini</span>
+                <span>×</span>
+                <span class="tool-badge tool-pickle" style="padding:0 6px;font-size:10.5px;">피클</span>
+                <span>·</span>
+                <span id="headerProgressText">0 / 11,000자</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button class="btn btn-sm btn-guide" id="btnOpenGuide" title="사용법 안내 열기">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+              <span>사용법</span>
+            </button>
+            <button class="btn btn-sm" id="btnTheme" title="테마 전환">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+              <span id="themeLabel">웜 다크</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+  <main class="main">
+    <!-- TAB 1: GOAL & STORY BIBLE (UNIFIED DEFAULT LANDING) -->
+    <section class="tab-panel active" id="panel-bible">
+      <!-- Unified Setup Navigation Card (글 설정) -->
+      <div class="card mb-3">
+        <div class="flex-between">
+          <div>
+            <div class="card-title">글 설정 (구조화된 압축 컨텍스트)</div>
+            <div class="card-sub">인물 → 사건·플롯 → 배경 → 주제 → 시점 → 문체 순으로 설정한 뒤 <strong>글쓰기</strong>로 넘어가세요. 빈 항목은 프롬프트에서 자동 제외됩니다.</div>
+          </div>
+          <div class="sub-tabs" style="margin:0;">
+            <button class="sub-tab active" data-bible="chars">인물</button>
+            <button class="sub-tab" data-bible="plot">사건·플롯</button>
+            <button class="sub-tab" data-bible="world">배경</button>
+            <button class="sub-tab" data-bible="theme">주제</button>
+            <button class="sub-tab" data-bible="pov">시점</button>
+            <button class="sub-tab" data-bible="style">문체</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. 인물 (+ 인물 관계도) -->
+      <div id="bible-chars" class="bible-panel">
+        <div class="card mb-3" id="relGraphCard" style="display:none;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">인물 관계도</div>
+              <div class="card-sub">노드를 드래그해 자유롭게 배치할 수 있습니다. 2인 이상일 때 자동 표시되며 1단계(기획) 프롬프트에도 반영됩니다.</div>
+            </div>
+            <button class="btn btn-sm" id="btnAutoLayoutRel">자동 정렬</button>
+          </div>
+          <div class="rel-graph-wrap">
+            <svg class="rel-graph-svg" id="relGraphSvg" viewBox="0 0 720 300" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)"></path>
+                </marker>
+              </defs>
+              <g id="relEdgesLayer"></g>
+              <g id="relNodesLayer"></g>
+            </svg>
+          </div>
+          <div class="flex-row mt-3">
+            <select class="select" id="relFromSelect" style="width:auto;min-width:110px;"></select>
+            <select class="select" id="relDirSelect" style="width:auto;">
+              <option value="both">↔ 양방향</option>
+              <option value="to">→ 방향</option>
+            </select>
+            <select class="select" id="relToSelect" style="width:auto;min-width:110px;"></select>
+            <input class="input" id="relLabelInput" placeholder="관계 라벨 (예: 의심, 조력, 스승/제자)" style="flex:1;min-width:160px;" />
+            <button class="btn btn-primary btn-sm" id="btnAddRel">관계 추가</button>
+          </div>
+          <div class="rel-list" id="relList"></div>
+        </div>
+
+        <div class="flex-between mb-3">
+          <div class="muted">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
+          <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
+        </div>
+        <div class="grid-2" id="charList"></div>
+      </div>
+
+      <!-- 2. 사건 · 플롯 (전체 4단계 뼈대 + 갈등/왜 싸우는가 + 복선·떡밥 + 챕터·씬 아웃라인) -->
+      <div id="bible-plot" class="bible-panel" style="display:none;">
+        <div class="card mb-3">
+          <div class="card-header">
+            <div>
+              <div class="card-title">전체 4단계 서사 뼈대 <span class="tool-badge tool-gemini" style="margin-left:4px;">1·2단계 프롬프트 투입</span></div>
+              <div class="card-sub">초고 작성(4단계)에는 넣지 않고 기획·플롯 점검 단계에만 넣어 토큰을 아끼면서 전체 줄거리를 지킵니다.</div>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label class="field-label" for="plotCrack">균열 (발단)</label>
+              <textarea class="textarea" id="plotCrack" rows="2" placeholder="일상의 평형이 깨지는 첫 사건"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="plotChoice">선택과 대가 (전개·위기)</label>
+              <textarea class="textarea" id="plotChoice" rows="2" placeholder="주인공이 내리는 선택과 그로 인해 잃게 되는 대가"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="plotPoint">돌이킬 수 없는 지점 (절정)</label>
+              <textarea class="textarea" id="plotPoint" rows="2" placeholder="더 이상 되돌아갈 수 없는 결정적 국면"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="plotResidue">잔여 (결말)</label>
+              <textarea class="textarea" id="plotResidue" rows="2" placeholder="사건이 끝난 뒤 인물과 세계에 남는 흔적·여운"></textarea>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label class="field-label" for="worldConflict">핵심 갈등</label>
+              <input class="input" id="worldConflict" placeholder="예: 폐업 정리 중 발견된 1998년 미발송 인쇄물과 사라진 식자공의 흔적" />
+            </div>
+            <div>
+              <label class="field-label" for="worldStakes">왜 싸우는가 (명분 · 대가)</label>
+              <input class="input" id="worldStakes" placeholder="각자 물러설 수 없는 이유, 잃게 되는 대가, 숨겨진 명분" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header">
+            <div>
+              <div class="card-title">복선 · 떡밥 트래커</div>
+              <div class="card-sub">심어둔 복선의 회수 상태를 추적합니다. 미회수 항목은 플롯 점검(2단계), 초고 구성(4단계), 회차 마감(6단계)에 연동됩니다.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnAddForeshadow">+ 복선 추가</button>
+          </div>
+          <div class="grid-2" id="foreshadowList"></div>
+        </div>
+
+        <div class="flex-between mb-3">
+          <div class="muted"><strong>챕터 · 씬 아웃라인</strong> — 씬 순서는 하단 스토리 타임라인 및 원고 컴파일(.txt / .md) 순서와 동일합니다.</div>
+          <button class="btn btn-primary btn-sm" id="btnAddScene">+ 씬 추가</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;" id="sceneList"></div>
+      </div>
+
+      <!-- 3. 배경 (시간 / 공간 / 규칙과 공기 + 세계관 아이디어) -->
+      <div id="bible-world" class="bible-panel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">작품 기본 정보 · 배경</div>
+          </div>
+          <div class="grid-2 mb-3">
+            <div>
+              <label class="field-label" for="metaTitle">작품 제목</label>
+              <input class="input" id="metaTitle" />
+            </div>
+            <div>
+              <label class="field-label" for="metaGenre">장르</label>
+              <input class="input" id="metaGenre" placeholder="예: 미스터리 휴먼 드라마" />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="field-label">배경 핵심 요소 <span class="tool-badge tool-gemini" style="margin-left:4px;">프롬프트 투입</span></label>
+            <div class="guided-world-grid">
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">시간</span>
+                <input class="input" id="worldTime" placeholder="계절·시간대·시대적 분위기·마감 기한 등" />
+              </div>
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">공간</span>
+                <input class="input" id="worldSpace" placeholder="닫힌/열린 공간 등 감정을 물리적으로 번역하는 장치" />
+              </div>
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">규칙과 공기</span>
+                <input class="input" id="worldRulesAir" placeholder="사회적 룰·냄새·소리·조명" />
+              </div>
+            </div>
+            <div class="field-hint" id="worldCompactTok">압축 요약 약 0 tok · 빈 항목은 프롬프트에서 제외됩니다.</div>
+          </div>
+          <div>
+            <label class="field-label" for="worldFull">세계관 아이디어 <span class="badge-excluded">프롬프트 미반영</span></label>
+            <textarea class="textarea" id="worldFull" rows="4" placeholder="자유로운 설정 메모나 아이디어를 적어두세요. 기본 프롬프트에는 포함되지 않아 토큰을 쓰지 않습니다."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 주제 (중심 질문 + 반복 모티프) -->
+      <div id="bible-theme" class="bible-panel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">주제 · 중심 질문 · 반복 모티프 <span class="tool-badge tool-gemini" style="margin-left:4px;">1·2단계 프롬프트 투입</span></div>
+              <div class="card-sub">교훈 대신 작품이 끝까지 붙잡고 갈 딜레마 질문을 적어두면 서사 방향이 흔들리지 않습니다.</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="field-label" for="metaTheme">중심 질문</label>
+            <textarea class="textarea" id="metaTheme" rows="3" placeholder="교훈 대신 끝까지 붙잡는 딜레마 질문 (예: 사라진 기록과 지워진 이름은 누가 기억해야 하는가?)"></textarea>
+          </div>
+          <div>
+            <label class="field-label" for="metaMotif">반복 모티프</label>
+            <input class="input" id="metaMotif" placeholder="사물·행동·이미지 1~2개 (예: 붉은 잉크 얼룩, 철거 통지서)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 시점 (POV + 정보의 경계 / 거리감 / 일관성 규칙) -->
+      <div id="bible-pov" class="bible-panel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">시점 (Point of View) <span class="tool-badge tool-gemini" style="margin-left:4px;">초고 프롬프트 투입</span></div>
+              <div class="card-sub">AI가 전지적 시점으로 새어 나가지 않도록 정보의 한계와 거리감을 짧고 명확하게 고정합니다.</div>
+            </div>
+          </div>
+          <div class="mb-3" style="max-width:360px;">
+            <label class="field-label" for="metaPov">시점 / 시제</label>
+            <input class="input" id="metaPov" placeholder="예: 3인칭 제한적 시점 / 과거형" />
+          </div>
+          <div class="guided-world-grid">
+            <div class="guided-field" style="grid-template-columns: 108px minmax(0, 1fr);">
+              <span class="guided-field-tag">정보의 경계</span>
+              <input class="input" id="povBoundary" placeholder="화자가 아는 것 vs 절대 알 수 없는 것" />
+            </div>
+            <div class="guided-field" style="grid-template-columns: 108px minmax(0, 1fr);">
+              <span class="guided-field-tag">거리감</span>
+              <input class="input" id="povDistance" placeholder="밀착 vs 관조 (예: 행동·감각 중심의 건조한 중거리)" />
+            </div>
+            <div class="guided-field" style="grid-template-columns: 108px minmax(0, 1fr);">
+              <span class="guided-field-tag">일관성 규칙</span>
+              <input class="input" id="povRule" placeholder="장면 내 시점 고정 및 전환 기준" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 문체 (문장 길이와 리듬 / 감각의 비중 / 금지 목록) -->
+      <div id="bible-style" class="bible-panel" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">문체 · 금지 목록 <span class="tool-badge tool-gemini" style="margin-left:4px;">프롬프트 · 감지기 공통</span></div>
+              <div class="card-sub">여기서 관리한 리듬·감각·금지 목록은 초고 프롬프트와 AI 문체 감지기에 동시에 적용됩니다.</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="field-label" for="styleRhythm">문장 길이와 리듬</label>
+            <textarea class="textarea" id="styleRhythm" rows="3" placeholder="단문/복문 호흡 규칙 (예: 긴장 구간은 단문 위주, 사색 구간은 호흡 있는 중문을 섞는다)"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="field-label" for="styleSenses">감각의 비중</label>
+            <input class="input" id="styleSenses" placeholder="시각·소리·촉감·온도 등 (예: 소리·냄새·손끝 촉감 위주, 과장된 시각 비유 자제)" />
+          </div>
+          <div class="mb-2">
+            <label class="field-label">금지 목록 (AI 상투어 · 직접 감정 서술 · 작품 전용 금지어)</label>
+            <div class="flex-row mb-2">
+              <input class="input" id="unifiedBannedInput" placeholder="예: 공기가 무거워졌다, 알 수 없는" style="flex:1;min-width:150px;" />
+              <input class="input" id="unifiedBannedTipInput" placeholder="교정 힌트 (선택)" style="flex:1;min-width:130px;" />
+              <button class="btn btn-primary btn-sm" id="btnAddUnifiedBanned">추가</button>
+            </div>
+            <div class="chip-group" id="unifiedBannedList"></div>
+            <div class="field-hint">AI 문체 감지기 탭의 사용자 금지어 사전과 동일하게 연동됩니다.</div>
+          </div>
+          <div class="flex-between mt-3">
+            <span class="field-hint">자동 저장 (localStorage)</span>
+            <div class="flex-row">
+              <button class="btn btn-sm" id="btnQuickJumpOrch">글쓰기 시작 →</button>
+              <button class="btn btn-sm btn-primary" id="btnSaveWorld">변경 저장 확인</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 1: ORCHESTRATION -->
+    <section class="tab-panel" id="panel-orch">
+      <div class="card mb-3">
+        <div class="flex-between">
+          <div class="flex-row" style="flex:1;min-width:260px;">
+            <span class="muted" style="font-weight:700;">글쓰기 · 현재 씬</span>
+            <span id="orchSceneBreadcrumb" style="font-size:15px;font-weight:800;letter-spacing:-0.015em;">1장 · 셔터를 올리는 소리</span>
+            <span id="orchSceneStatusPill" class="status-pill st-draft">초고</span>
+          </div>
+          <div class="flex-row">
+            <span class="muted">왼쪽 사이드바에서 장·씬과 6단계를 바로 선택하세요.</span>
+            <span class="tool-badge tool-gemini">Gemini</span>
+            <span class="tool-badge tool-pickle">피클</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper" id="stepBar"></div>
+
+      <div class="grid-orch">
+        <!-- Left: Prompt Builder -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">
+                <span id="activeStepTitle">3단계 · 씬 단위 초고 작성</span>
+                <span id="activeStepToolBadge" class="tool-badge tool-gemini">Gemini</span>
+              </div>
+              <div class="card-sub" id="activeStepDesc">이전 화 3줄 요약 + 등장 캐릭터 + 문체 규칙만 압축 투입합니다.</div>
+            </div>
+            <button class="btn btn-gemini" id="btnCopyPrompt">프롬프트 복사</button>
+          </div>
+
+          <div class="token-box">
+            <div class="token-row">
+              <div>
+                <span class="muted">이번 프롬프트 추정 토큰</span><br />
+                <span class="token-big" id="tokCurrent">0</span> <span class="muted">tok</span>
+              </div>
+              <div style="text-align:right;">
+                <span class="muted">전체 원고 붙여넣기 시</span><br />
+                <span style="font-weight:700;font-variant-numeric:tabular-nums;" id="tokFull">0</span> <span class="muted">tok</span>
+                <span class="token-save" id="tokSavedPct" style="margin-left:6px;">0% 절감</span>
+              </div>
+            </div>
+            <div class="bar-track" title="전체 원고 대비 투입 토큰 비율">
+              <div class="bar-fill" id="tokBarFill" style="width:20%;background:var(--gemini);"></div>
+            </div>
+            <div class="field-hint" id="tokNote">한국어 추정치(공백 제외 글자수 중심 근사값) · 실제 모델 토크나이저와 ±15% 차이가 있을 수 있습니다.</div>
+          </div>
+
+          <div class="mb-3" id="promptOptionsArea"></div>
+
+          <label class="field-label" for="generatedPromptBox">복사 전용 압축 프롬프트</label>
+          <textarea class="textarea mono" id="generatedPromptBox" rows="13" readonly></textarea>
+          <div class="flex-between mt-2">
+            <span class="field-hint" id="promptCharCount">0자</span>
+            <div class="flex-row">
+              <button class="btn btn-sm" id="btnCopyPromptBottom">복사하기</button>
+              <button class="btn btn-sm" id="btnGoLinterFromOrch" style="display:none;">문체 감지기 열기 →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Paste-back & Scene Quick Storage -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" id="pickleNoteCard">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">
+                  피클(Pickle) 자료·구어체 메모
+                  <span class="tool-badge tool-pickle">메인 스레드 0 토큰</span>
+                </div>
+                <div class="card-sub">피클에서 조사한 고증·대화 톤 메모를 붙여두면 3단계 초고에 필요한 만큼만 끼워 넣습니다.</div>
+              </div>
+            </div>
+            <textarea class="textarea" id="orchPickleNotes" rows="3" placeholder="예: 1990년대 활판 인쇄소 냄새(등유+송진), 인쇄공들이 쓰는 구어 표현 메모…"></textarea>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">현재 씬 원고 붙여넣기 / 편집</div>
+                <div class="card-sub" id="orchDraftStats">0자 (공백 제외 0자) · 문체 점수 계산 중</div>
+              </div>
+              <button class="btn btn-sm" id="btnSendToLinter">문체 분석</button>
+            </div>
+            <textarea class="textarea prose" id="orchDraftInput" rows="10" placeholder="Gemini에서 생성한 초고나 직접 쓴 문단을 붙여넣으세요. 즉시 localStorage에 저장되고 AI 문체 점수가 계산됩니다."></textarea>
+            <div class="flex-between mt-2">
+              <div class="flex-row">
+                <label class="muted" for="orchStatusQuick">상태:</label>
+                <select class="select" id="orchStatusQuick" style="width:auto;padding:5px 9px;font-size:12.5px;"></select>
+              </div>
+              <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 & 오늘 집필량 반영</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">회차 마감 · 3줄 압축 요약 저장</div>
+                <div class="card-sub">다음 씬 초고 생성 시 이 3줄 요약만 Gemini에 투입되어 토큰을 70~85% 아낍니다.</div>
+              </div>
+            </div>
+            <textarea class="textarea" id="orchSummaryInput" rows="3" placeholder="1줄: 핵심 사건 / 2줄: 인물 감정·관계 변화 / 3줄: 다음 화로 넘어가는 갈등·떡밥"></textarea>
+            <div class="flex-between mt-2">
+              <span class="field-hint" id="summaryTokenHint">요약 토큰: 0 tok</span>
+              <button class="btn btn-sm" id="btnSaveSummary">요약 저장</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI STYLE LINTER -->
+    <section class="tab-panel" id="panel-linter">
+      <div class="card mb-3">
+        <div class="flex-between">
+          <div class="flex-row" style="flex:1;min-width:240px;">
+            <label class="field-label" style="margin:0;white-space:nowrap;" for="linterSceneSelect">원고 불러오기</label>
+            <select class="select" id="linterSceneSelect" style="max-width:300px;"></select>
+            <button class="btn btn-sm" id="btnApplyLintTextToScene">현재 텍스트를 씬에 반영</button>
+          </div>
+          <div class="score-wrap">
+            <div>
+              <div class="score-label">문체 자연스러움 점수</div>
+              <div class="score-num" id="lintScoreVal">100</div>
+            </div>
+            <div class="chip-group" id="lintSummaryBadges"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-linter">
+        <!-- Left: Editor + Highlight -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">검수할 한국어 소설 본문</div>
+              <span class="muted" id="linterTextMeta">0자 · 0문장</span>
+            </div>
+            <textarea class="textarea prose" id="linterInput" rows="10" placeholder="여기에 초고를 붙여넣으면 번역투, AI 상투어, 추상 감정 서술, 어미 반복, 문장 길이 균일성을 실시간으로 분석합니다."></textarea>
+            <div class="divider"></div>
+            <div class="flex-between mb-2">
+              <span style="font-size:12.5px;font-weight:700;">실시간 하이라이트 미리보기</span>
+              <div class="chip-group">
+                <button class="chip-toggle filter-trans on" data-lfilter="trans">번역투</button>
+                <button class="chip-toggle filter-cliche on" data-lfilter="cliche">상투어</button>
+                <button class="chip-toggle filter-emotion on" data-lfilter="emotion">추상감정</button>
+                <button class="chip-toggle filter-custom on" data-lfilter="custom">금지어</button>
+              </div>
+            </div>
+            <div class="hl-preview" id="linterPreview"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">금지 클리셰 · 피할 표현 (통합 연동)</div>
+                <div class="card-sub">글 설정 → 문체의 ‘금지 목록’과 실시간으로 동기화됩니다.</div>
+              </div>
+            </div>
+            <div class="flex-row mb-2">
+              <input class="input" id="customWordInput" placeholder="예: 알 수 없는, 묘한 미소" style="flex:1;min-width:160px;" />
+              <input class="input" id="customTipInput" placeholder="교정 힌트 (선택)" style="flex:1;min-width:140px;" />
+              <button class="btn btn-primary btn-sm" id="btnAddCustomWord">추가</button>
+            </div>
+            <div class="chip-group" id="customWordList"></div>
+          </div>
+        </div>
+
+        <!-- Right: Issues & Surgical Rewrite Prompt -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">감지된 문제 & 리듬 경고</div>
+                <div class="card-sub" id="lintIssueCountLabel">감지 항목 0건</div>
+              </div>
+            </div>
+            <div class="lint-list" id="lintIssueList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">
+                  외과수술식 문체 교정 프롬프트
+                  <span class="tool-badge tool-gemini">문제 문장만 전송</span>
+                </div>
+                <div class="card-sub">씬 전체가 아니라 감지된 문장만 골라 Gemini에 보내 토큰을 절약합니다.</div>
+              </div>
+              <button class="btn btn-gemini btn-sm" id="btnBuildSurgicalPrompt">교정 프롬프트 생성</button>
+            </div>
+            <div class="token-box" style="margin-bottom:10px;">
+              <div class="token-row">
+                <span>교정 프롬프트: <strong id="surgTok">0</strong> tok</span>
+                <span>원문 전체 대비: <span class="token-save" id="surgSaved">0% 절감</span></span>
+              </div>
+            </div>
+            <textarea class="textarea mono" id="surgicalPromptBox" rows="9" readonly placeholder="버튼을 누르거나 본문을 입력하면 자동 생성됩니다."></textarea>
+            <div class="flex-between mt-2">
+              <span class="field-hint">교정 결과에서 마음에 드는 문장만 골라 원고에 반영하세요.</span>
+              <button class="btn btn-sm" id="btnCopySurgicalPrompt">프롬프트 복사</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+      </main>
+
+      <!-- Collapsible Horizontal Story Timeline -->
+      <section class="story-timeline" id="storyTimeline" aria-label="스토리 타임라인">
+        <div class="timeline-bar-head" id="timelineToggleBar" role="button" tabindex="0" aria-expanded="true">
+          <div class="timeline-head-left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
+            <span>스토리 타임라인</span>
+            <span class="timeline-meta" id="timelineMetaText">전체 0씬 · 클릭하면 글쓰기 화면으로 이동</span>
+          </div>
+          <button class="btn btn-sm btn-ghost" id="btnToggleTimeline" style="padding:2px 8px;font-size:11.5px;">타임라인 접기</button>
+        </div>
+        <div class="timeline-track-wrap" id="timelineTrack"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-title" id="modalTitle">알림</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div id="modalCustomContent" class="mb-3"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- User Guide Modal -->
+  <div class="modal-backdrop" id="guideModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal modal-guide">
+      <div class="guide-header">
+        <div>
+          <div class="modal-title" id="guideModalTitle" style="margin:0;">서사 워크벤치 사용법</div>
+          <div class="card-sub">Gemini × 피클 역할 분리로 토큰을 아끼며 중·장편을 완고하는 흐름</div>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="btnCloseGuideX" aria-label="사용법 닫기" style="font-size:18px;padding:2px 8px;">×</button>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-h"><span class="guide-num">1</span> 처음 시작하기 (프로젝트 · 스토리 바이블 · 3줄 압축 요약)</div>
+        <p class="guide-p">왼쪽 사이드바의 첫 메뉴인 <strong>글 설정</strong>에서 <strong>인물 → 사건·플롯 → 배경 → 주제 → 시점 → 문체</strong> 순서로 작품 설정을 채웁니다. 전체 원고 글자 수·설정 글자 수·목표 달성률·완료 장 수는 왼쪽 사이드바 <em>진행 현황</em>에서 언제든 확인하고 수정할 수 있습니다.</p>
+        <ul class="guide-list">
+          <li><strong>프롬프트 투입용</strong>(배경·분위기·갈등 3요소, 캐릭터 1~2줄 특성·말투, 직전 씬 3줄 요약)은 짧게 유지하세요.</li>
+          <li>배경의 <strong>세계관 아이디어</strong>는 <em>프롬프트 미반영</em> 보관용으로 분리되어 있어 토큰을 <strong>70~85%</strong> 절약할 수 있습니다.</li>
+          <li><strong>문체</strong> 카드의 금지 목록에 적은 내용은 초고 프롬프트와 AI 문체 감지기에 동시에 적용됩니다.</li>
+          <li>각 씬 아웃라인에서 그 씬에 실제로 등장하는 캐릭터만 체크하면 불필요한 인물 설명이 빠집니다.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-h"><span class="guide-num">2</span> 글쓰기 · 6단계 집필 루프 (장·씬별 아코디언)</div>
+        <div class="guide-steps">
+          <div class="guide-step-row">
+            <span class="tool-badge tool-gemini guide-step-badge">1단계 · Gemini</span>
+            <div><strong>기획</strong> — 압축 세계관과 씬 목표를 바탕으로 핵심 사건 비트·장면 훅을 먼저 잡습니다.</div>
+          </div>
+          <div class="guide-step-row">
+            <span class="tool-badge tool-gemini guide-step-badge">2단계 · Gemini</span>
+            <div><strong>플롯 점검</strong> — 직전 씬 3줄 요약과 <strong>미회수 복선</strong>을 함께 투입해 인과관계 구멍과 갈등 흐름을 점검합니다.</div>
+          </div>
+          <div class="guide-step-row">
+            <span class="tool-badge tool-pickle guide-step-badge">3단계 · 피클</span>
+            <div><strong>자료/구어체 체크</strong> — 메인 집필 창 토큰을 쓰지 않도록 피클에서 현장 디테일·고증·구어체 대사를 빠르게 확인하고 <em>피클 메모</em>에 저장합니다.</div>
+          </div>
+          <div class="guide-step-row">
+            <span class="tool-badge tool-gemini guide-step-badge">4단계 · Gemini</span>
+            <div><strong>초고 구성</strong> — 직전 3줄 요약 + 등장 캐릭터 + 문체 규칙 + 피클 메모 + (선택 시) 미회수 복선을 압축 투입해 초고를 뽑습니다.</div>
+          </div>
+          <div class="guide-step-row">
+            <span class="tool-badge tool-local guide-step-badge">5단계 · 로컬→Gemini</span>
+            <div><strong>문체 교정</strong> — <em>AI 문체 감지기</em>가 잡아낸 번역투·상투어·어미 반복 문장만 추려 Gemini로 최소 수정합니다.</div>
+          </div>
+          <div class="guide-step-row">
+            <span class="tool-badge tool-gemini guide-step-badge">6단계 · Gemini</span>
+            <div><strong>회차 마감 압축</strong> — 완성한 씬을 3줄 요약으로 압축해 저장하고, 미회수 복선 상태와 씬 상태를 <strong>탈고</strong>로 업데이트합니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-h"><span class="guide-num">3</span> 데이터 보관 및 웹 배포 안내</div>
+        <ul class="guide-list">
+          <li><strong>자동 저장 &amp; 백업:</strong> 모든 원고와 금지어 사전은 브라우저 <span class="guide-code">localStorage</span>에 자동 저장됩니다. 브라우저 데이터 초기화에 대비해 왼쪽 사이드바 <strong>설정</strong>의 <strong>프로젝트 JSON 백업</strong> 버튼으로 정기적으로 백업 파일을 저장하세요.</li>
+          <li><strong>원고 합본 내보내기:</strong> 왼쪽 사이드바 <strong>설정</strong>의 <strong>TXT 내보내기 / MD 내보내기</strong>에서 전체 씬을 순서대로 묶은 <span class="guide-code">.txt</span> / <span class="guide-code">.md</span> 단일 원고 파일을 내려받을 수 있습니다.</li>
+          <li><strong>개인 웹 도구로 직접 호스팅:</strong> 이 앱은 API 키나 별도 서버가 필요 없는 <strong>단일 독립 HTML 파일</strong>입니다. HTML 파일을 내려받아 <strong>GitHub Pages · Netlify · Vercel</strong> 등에 그대로 올리면 나만의 개인 집필 도구로 언제든 열어 쓸 수 있습니다.</li>
+          <li><strong>확장 예정:</strong> 향후 구글 드라이브 연동을 통해 전체 원고 글자수를 자동으로 연동하는 기능을 추가할 수 있도록 설계되어 있습니다.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-callout">
+          <strong>샘플 따라하기:</strong> 처음 열면 <strong>목표 · 스토리 바이블</strong> 탭에 <strong>《잘 사는 방법》</strong> 샘플 프로젝트가 로드됩니다. <strong>글 설정</strong>에서 6가지 항목을 훑어본 뒤 → <strong>글쓰기</strong> 메뉴에서 장·씬을 펼쳐 1~6단계 프롬프트와 절감 토큰을 확인하고 → <strong>AI 문체 감지기</strong> 탭에서 <strong>씬 3(헬멧을 벗은 청년)</strong>의 번역투·상투어 부분 교정 프롬프트를 체험해 보세요. 하단의 <strong>스토리 타임라인</strong>은 언제든 열고 접으며 장·씬 흐름과 예정 복선을 한눈에 이동할 수 있습니다.
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn btn-sm" id="btnGuideJumpLinter">씬 3 문체 감지기 바로가기</button>
+        <button class="btn btn-primary btn-sm" id="btnCloseGuide">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'narrative_workbench_v1';
+      const THEME_KEY = 'narrative_workbench_theme';
+      const TIMELINE_KEY = 'narrative_workbench_timeline_open';
+      const STATUS_ORDER = ['아이디어', '자료조사', '초고', 'AI문체교정', '탈고'];
+      const STATUS_CLASS = {
+        '아이디어': 'st-idea',
+        '자료조사': 'st-research',
+        '초고': 'st-draft',
+        'AI문체교정': 'st-polish',
+        '탈고': 'st-done'
+      };
+
+      const STEPS = [
+        {
+          id: 1,
+          short: '기획',
+          title: '1단계 · 기획 (목표·핵심 훅 설계)',
+          tool: 'gemini',
+          toolLabel: 'Gemini',
+          desc: '압축 세계관과 씬 방향을 기준으로 장면 목표와 독자를 붙잡을 훅을 잡습니다.'
+        },
+        {
+          id: 2,
+          short: '플롯 점검',
+          title: '2단계 · 플롯 점검 (갈등·개연성·복선)',
+          tool: 'gemini',
+          toolLabel: 'Gemini',
+          desc: '직전 3줄 요약 + 씬 목표 + 미회수 복선을 투입해 개연성과 긴장도를 점검합니다.'
+        },
+        {
+          id: 3,
+          short: '자료/구어체 체크',
+          title: '3단계 · 자료/구어체 체크',
+          tool: 'pickle',
+          toolLabel: '피클 (Pickle)',
+          desc: '메인 스레드 토큰을 쓰지 않고 피클로 현장 고증·소품·자연스러운 구어체를 확인합니다.'
+        },
+        {
+          id: 4,
+          short: '초고 구성',
+          title: '4단계 · 초고 구성 (압축 투입 집필)',
+          tool: 'gemini',
+          toolLabel: 'Gemini',
+          desc: '직전 씬 3줄 요약 + 등장 캐릭터 + 문체 규칙 + (선택 시) 미회수 복선으로 초고를 씁니다.'
+        },
+        {
+          id: 5,
+          short: '문체 교정',
+          title: '5단계 · 문체 교정 (부분 리라이팅)',
+          tool: 'gemini',
+          toolLabel: '문체 분석 + Gemini',
+          desc: '문체 분석가 찾아낸 문제 문장만 골라 최소 토큰으로 다듬습니다.'
+        },
+        {
+          id: 6,
+          short: '회차 마감 압축',
+          title: '6단계 · 회차 마감 압축 (3줄 요약·복선)',
+          tool: 'gemini',
+          toolLabel: 'Gemini',
+          desc: '완성한 씬을 3줄 요약과 복선 변화로 압축해 다음 씬 토큰을 절약합니다.'
+        }
+      ];
+
+      // Korean AI-writing tells dictionary
+      const LINT_RULES = {
+        trans: [
+          { re: /에\s*대해(서)?/g, label: '~에 대해', tip: '구체적인 동사나 목적격 조사(~을/를)로 풀어보세요.' },
+          { re: /하는\s*것이었다|였던\s*것이다|인\s*것이다/g, label: '~하는 것이었다', tip: '번역투 서술입니다. 단정형 동사(~했다)로 줄여보세요.' },
+          { re: /할\s*수\s*있었다|볼\s*수\s*있었다|느낄\s*수\s*있었다/g, label: '~할 수 있었다', tip: '가능 표현 대신 실제 동작(~했다, 보였다)을 쓰면 선명합니다.' },
+          { re: /에\s*의해(서)?/g, label: '~에 의해', tip: '피동형 대신 행위 주체를 주어로 세워보세요.' },
+          { re: /그것은\s*마치/g, label: '그것은 마치', tip: '비유 표지가 길고 딱딱합니다. 바로 이미지로 묘사하세요.' },
+          { re: /조용히|천천히|깊게|서서히/g, label: '습관 부사', tip: 'AI가 자주 붙이는 수식어입니다. 동작 동사 자체로 바꿔보세요.' },
+          { re: /([가-힣]+의\s+){2,}[가-힣]+/g, label: '이중 관형격(~의 ~의)', tip: '조사 "의"가 연속됩니다. 어순을 바꾸거나 하나를 덜어내세요.' }
+        ],
+        cliche: [
+          { re: /공기가\s*무거워졌다|공기가\s*차가워졌다/g, label: '공기가 무거워졌다', tip: '상투적 분위기 묘사입니다. 구체적 소리나 사물의 움직임으로 대체하세요.' },
+          { re: /침묵이\s*흘렀다|정적이\s*감돌았다/g, label: '침묵이 흘렀다', tip: '자주 쓰이는 AI 클리셰입니다. 시계 소리, 호흡, 시선으로 보여주세요.' },
+          { re: /눈빛이\s*흔들렸다|시선이\s*교차했다/g, label: '눈빛이 흔들렸다', tip: '인물의 손동작이나 대사 리듬으로 긴장을 드러내 보세요.' },
+          { re: /묘한\s*감정(이|을|에)?|복잡한\s*감정/g, label: '묘한 감정', tip: '모호한 요약입니다. 몸의 반응이나 떠오르는 기억으로 구체화하세요.' },
+          { re: /가슴이\s*먹먹(했|해|하)|심장이\s*철렁/g, label: '가슴이 먹먹', tip: '관용적 신체 묘사입니다. 장면에 맞는 새로운 감각을 찾아보세요.' },
+          { re: /차가운\s*미소|희미한\s*미소|쓸쓸한\s*미소/g, label: '형용사+미소', tip: 'AI가 남발하는 표정 공식입니다. 입꼬리 외의 행동을 섞어보세요.' },
+          { re: /숨을\s*삼켰다|숨을\s*몰아쉬었다/g, label: '숨을 삼켰다', tip: '긴장 장면에 반복되는 클리셰입니다.' },
+          { re: /시간이\s*멈춘\s*듯/g, label: '시간이 멈춘 듯', tip: '상투적 과장입니다. 주변의 정지한 디테일을 묘사하세요.' },
+          { re: /(^|\s)(어쩌면|결국|순간)(?=\s|,|\.)/g, label: '상투 전환어', tip: '습관적으로 쓰이는 접속·부사어입니다. 생략해도 문장이 매끈한지 보세요.' }
+        ],
+        emotion: [
+          { re: /슬펐다|슬픔이\s*밀려왔다/g, label: '슬펐다 (직접 서술)', tip: '감정을 단정하지 말고 행동·시선·대사로 보여주세요(Show, don’t tell).' },
+          { re: /분노했다|화가\s*치밀었다|화났다/g, label: '분노했다 (직접 서술)', tip: '거친 동작, 짧아진 말투, 감각 반응으로 표현해 보세요.' },
+          { re: /불안했다|두려웠다|초조했다/g, label: '불안/두려움 (직접 서술)', tip: '확인 강박, 시선 이동, 땀이나 손끝의 떨림으로 바꿔보세요.' },
+          { re: /행복했다|기뻤다|안도했다/g, label: '기쁨/안도 (직접 서술)', tip: '긴장이 풀린 구체적 움직임이나 풍경의 변화로 드러내세요.' }
+        ]
+      };
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function shiftDateKey(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createSampleData() {
+        return {
+          isSample: true,
+          meta: {
+            title: '잘 사는 방법',
+            genre: '일상 · 휴먼 단편',
+            pov: '1인칭 주인공 시점 / 과거형(일부 현재형)',
+            povBoundary: "화자('나')가 직접 보고 듣고 추측한 것만 서술. 타인의 속마음(청년의 진심, 동생의 본심, 아주머니의 기억 여부)은 끝까지 확신하지 않고 추측으로만 남김.",
+            povDistance: '초반엔 자기연민과 방어적 내면에 밀착, 중반 이후 외출하며 타인의 행동과 소리를 관찰하는 거리로 조금씩 열림.',
+            povRule: "전 구간 1인칭 '나' 유지. 타인의 심리는 표정·땀·말투 등 외적 단서로만 짐작.",
+            targetChars: 11000,
+            dailyGoal: 1200,
+            theme: "타인과 단절된 채 완벽한 글을 쓰려는 사람이 다시 '잘 사는 방법'을 배울 수 있을까?",
+            motif: '먼지·청소(핑계와 정화), 좁은 골목과 느린 걸음(인내·공존), 도어락 피아노 소리(단절과 열린 문)'
+          },
+          world: {
+            time: '늦가을~초겨울 낮, 해가 막 중천을 넘긴 시간. 신춘문예 등단 후 20년이 흐른 현재.',
+            space: '좁은 단칸방(고립과 완벽주의) → 좁고 복잡한 동네 골목·마트(온기와 마찰의 공간) → 다시 단칸방 창가(세상을 내다보는 시선).',
+            rulesAir: '먼지 냄새, 청소기 비명, 경적과 지게차 쇳소리, 웃음과 사투리, 도어락 피아노 소리.',
+            full: '가족·친구와의 단절 세월, 동네 상점가와 재개발 전 좁은 골목 풍경 등 확장 메모.',
+            styleRhythm: '독백과 회상은 길게 호흡하되, 대사와 결정적 전환 순간(청소기 정지, 헬멧 벗음, 마지막 전화)은 짧게 끊어 대비.',
+            styleSenses: '소리(청소기 비명, 경적, 피아노 소리, 사투리 웃음)와 촉감·먼지(매운 눈, 기침, 차가운 어깨) 중심.',
+            styleRules: '',
+            conflict: '글이 안 써져 환경과 먼지 탓을 하던 주인공이 외출 중 타인의 온기와 마찰을 겪으며 스스로의 고립을 마주한다.',
+            stakes: "완벽한 명작으로 '작가'라는 이름을 증명하려는 방어심과, 다시 타인·가족에게 마음을 열지 않으면 끝내 고독에 갇힐 대가.",
+            compact: '',
+            bannedCliches: ''
+          },
+          plot: {
+            crack: '글이 안 써지자 옷장 아래 먼지를 탓하며 청소기를 돌리다 20년 전 신춘문예 상장을 삼켜 청소기가 고장 남. 물티슈를 사러 외출함.',
+            choice: '이어폰 없이 나선 골목에서 경적·지게차·오토바이에 긴장하고 먼저 화를 내지만, 인부들의 협업·배달 청년의 순한 사과·마트 아주머니의 친절을 마주하며 방어심을 돌아봄.',
+            pointOfNoReturn: '돌아오는 길에 인부의 무심한 안부에 대답조차 못 할 만큼 고립돼 있었음을 깨닫고, 건전지를 깜빡한 불완전한 계획조차 받아들인 채 창밖 폐지 수레를 끝까지 지켜봄.',
+            residue: '먼지 기침이 멎은 뒤 휴대폰을 집어 엄마에게 오랜만에 전화를 걸어 다음 주말 내려가겠다고 말함. 단 한 번의 전화로 등단 때의 기쁨이 다시 살아남.'
+          },
+          characters: [
+            {
+              id: 'c1',
+              name: '나 (주인공)',
+              role: '신춘문예 출신 작가',
+              want: "옷장 아래 먼지만 치우고 '잘 사는 방법'에 대한 완벽한 명작을 써내는 것.",
+              need: '스스로를 가둔 고립과 조롱을 멈추고 다시 타인·가족과 연결되는 것.',
+              flaw: '기대를 부담으로 받아들여 연락을 끊어놓고, 글이 안 써지는 이유를 환경(먼지·청소기·이어폰) 탓으로 돌림.',
+              conflictAxis: '스스로 만든 완벽주의·고립감, 사회에 대한 방어심',
+              compact: '',
+              full: '신춘문예 등단 후 20년간 고립된 작가.'
+            },
+            {
+              id: 'c2',
+              name: '엄마 (가족)',
+              role: '가족 · 기다림',
+              want: '연락 끊긴 아들이 편안하게 안부를 전하고 가끔 얼굴을 비추는 것.',
+              need: '아들이 성공 압박 없이 건강하고 행복하게 사는 것.',
+              flaw: '사촌들의 좋은 소식을 전하는 선의가 아들에겐 부담으로 작용함.',
+              conflictAxis: '아들이 스스로 쌓아 올린 고독의 벽',
+              compact: '',
+              full: '등단을 순수하게 기뻐해 주고 기다려 온 가족.'
+            },
+            {
+              id: 'c3',
+              name: '배달 기사 청년',
+              role: '전환점 · 골목 청년',
+              want: '복잡한 골목에서 배달 음식점을 빨리 찾아 제시간에 배달하는 것.',
+              need: '무사히 실수 없이 일을 마치는 것.',
+              flaw: '급한 마음에 좁은 골목으로 빠르게 진입.',
+              conflictAxis: '낯선 골목, 안 잡히는 GPS, 재촉하는 전화',
+              compact: '',
+              full: '골목에서 길을 잃고 부딪힐 뻔한 순한 청년.'
+            },
+            {
+              id: 'c4',
+              name: '지게차 인부들',
+              role: '관찰 대상 · 일꾼들',
+              want: '다치지 않고 호흡 맞춰 작업을 끝내는 것.',
+              need: '서로 챙기며 하루 일과를 보람차게 마치는 것.',
+              flaw: '좁은 골목 작업으로 보행자와 부딪힐 위험.',
+              conflictAxis: '궂은 날씨·좁은 골목·무거운 시멘트 포대',
+              compact: '',
+              full: '형님·동생 하며 좁은 골목에서 시멘트 포대를 나르는 일꾼들.'
+            },
+            {
+              id: 'c5',
+              name: '마트 계산원 아주머니',
+              role: '일상의 친절 · 직원',
+              want: '손님에게 포인트를 친절히 안내하며 일을 하는 것.',
+              need: '따뜻한 응대와 인사.',
+              flaw: "오랜만에 온 주인공을 '자주 오시는 것 같다'고 말함.",
+              conflictAxis: '경계심에 찬 주인공의 오해',
+              compact: '',
+              full: '무인계산대 옆 계산대를 지키는 직원.'
+            }
+          ],
+          relationships: [
+            { id: 'r1', from: 'c1', to: 'c2', dir: 'both', label: '부담과 그리움 / 마지막 화해의 전화' },
+            { id: 'r2', from: 'c1', to: 'c3', dir: 'to', label: '오해와 화 → 미안함과 성찰' },
+            { id: 'r3', from: 'c1', to: 'c4', dir: 'both', label: '경계 → 응원과 무심한 안부' },
+            { id: 'r4', from: 'c1', to: 'c5', dir: 'both', label: '낯선 친절 / 의아함' }
+          ],
+          nodePositions: {
+            c1: { x: 340, y: 155 },
+            c2: { x: 250, y: 42 },
+            c3: { x: 125, y: 245 },
+            c4: { x: 575, y: 245 },
+            c5: { x: 595, y: 66 }
+          },
+          foreshadowing: [
+            { id: 'f1', title: '도어락 피아노 소리 (건전지 방전)', status: '회수', targetScene: '씬 5', note: '2장에서 건전지 사기로 계획했다가 잊고 돌아왔지만 마음이 불편하지 않은 변화로 회수됨.' },
+            { id: 'f2', title: '신춘문예 상장과 등단의 기쁨', status: '회수', targetScene: '씬 5', note: '마지막 문장 "엄마는 등단의 기쁨을 다시 안을 수 있었다"로 수미상관 완성.' },
+            { id: 'f3', title: '노인과 횡단보도 (느린 걸음)', status: '회수', targetScene: '씬 5', note: '창밖 박스 더미가 빨간불이 지나 건널 때까지 끝까지 지켜보는 시선의 성장으로 회수.' },
+            { id: 'f4', title: "완벽한 계획 · 글 주제 '잘 사는 방법'", status: '진행', targetScene: '씬 5', note: "물티슈만 사고 건전지는 잊었지만, 결국 '잘 사는 방법'을 몸소 실천하는 여운." }
+          ],
+          scenes: [
+            {
+              id: 's1',
+              chapter: '1장',
+              title: '먼지와 신춘문예 상장',
+              status: '탈고',
+              beat: '집에서 글이 안 써지자 옷장 아래 먼지를 치우다 청소기가 20년 전 신춘문예 상장을 삼켜 고장 나고, 고립의 세월을 회상한다.',
+              summary: "글이 안 써지는 '나'는 옷장 아래 먼지 탓으로 돌리며 청소기를 돌리다 고장을 낸다.\n청소기에서 꺼낸 것은 20년 전 신춘문예 상장이었고, 기대가 부담이 되어 가족·친구와 단절한 세월을 떠올린다.\n물티슈를 사서 청소만 하면 명작을 쓸 수 있다는 마음으로 외출을 결심한다.",
+              activeChars: ['c1', 'c2'],
+              pickleNote: '구형 소형 청소기 모터 과열/종이 걸림 소리 표현 메모.',
+              draft: "“젠장! 오늘도 집중을 할 수가 없잖아!”\n\n눈앞에서 흔들리는 문장과 얼어버린 두 손. 또다시 정돈된 책상 위로 마음이 일렁이며 평정심을 잃고 말았다. 벌써 며칠이나 된 걸까, 한 줄을 넘겨 쓸 수가 없다. 가족이나 친구와 물 흐르듯이 자연스럽게 인사를 하고, 대화를 할 수 있었다. 그러나 펜과 종이가 입을 대신해 끼어들면 ‘물 흐르듯’ 대화를 나눌 수 없는 사실이 고통스럽다. 오랫동안 시간을 허비한 것도 그렇지만, 나 스스로 작가로서 살기로 결심했기 때문이다. 그런데 문장 하나 제대로 이어가지 못하는 작가라니! 작가라는 단어는 단순한 조롱을 넘어 어느 순간부터 급소를 찌르는 치명적인 말이 되고 말았다. 그래도 몇 해 전까지만 하더라도 남들이 작가에 대해 무엇을 말하더라도 듣는 척 하며 웃어 넘길 수 있었다. 그러나 이제 마음속 깊은 곳에서부터 나 자신을 작가라고 생각하는 것도 조롱처럼 느껴진다. 아니 땐 굴뚝에 연기가 나겠냐는 옛말처럼, 스스로 의심과 조롱의 연기를 피워대고 있으니 분명 나 자신을 가엾게 여기는 것이 틀림없다. 스스로를 불쌍하게 본다니 퍽 비참한 모습이다. 최근 며칠 동안 생각하고 쓰려던 글 내용은 다른 것이 아니다. 요즘 사람들이 좋아하는 ‘잘 사는 방법’이 그 주제다. 그러나 정작 글을 쓰겠다고 다짐한 사람이 스스로를 조롱하며 잘 살지 못하고 있으니 시작을 못하는 것이 당연하다. 원인을 찾기 위해서 수많은 추리를 했다. 가장 처음에 했던 의심은 살고 있는 환경이었다. 내가 앉고 눕는 이 작은 단칸방에는 쓰레기도 없고, 심지어 모니터 속 바탕화면에도 가지런히 폴더별로 정리되어 있다. 모니터 구석에 있는 휴지통 폴더 또한 깨끗하다. 아무래도 다른 이유가 있을 것이 분명했다. 주위를 둘러보다가 문득 벽면 한쪽을 높게 채운 옷장이 눈에 들어왔다. 그 옷장 아래를 언제 청소했는지 기억나지 않았다. 옷장 아래 쌓여 있는 먼지들이 거슬렸다. 한 번 시작하면 멈추지 않던 기침, 분명 글의 호흡조차 가다듬지 못할 마땅한 이유였다. 분명, 여기 아래 가득한 먼지 때문일 거야. 이것만 치우면 다시 완벽한 글을 쓸 수 있을 거야...!’\n\n언제 샀는지 모를 작은 청소기도 책상 아래에 가지런히 있었다. 그것을 집어들고, 시끄러운 소리와 함께 먼지를 빨아들여본다.\n\n‘윙... 윙... 위... 잉...’\n\n청소기는 오랜만에 밥을 먹는 것에 신났는지 평소보다 더 크게 노래를 부르며 온갖 종류의 먼지를 빨아 먹고 있었다. 그러나 그것도 잠시였다. 이 녀석의 노래가 비명으로 바뀐 것이다.\n\n‘윙... 퍽... 웅...’\n\n무엇이라도 급하게 먹지 말라던 옛말이 떠올랐다. 히죽댔던 입꼬리는 금세 사라졌다. 청소기 비명 소리를 조금 더 들어보니 단순하게 체한 것 이상으로 심각한 상황이라는 것을 알 수 있었다. 청소기가 더 이상 그 무엇도 먹지 못하는 것도 슬펐지만, 내가 완벽한 글을 쓸 수 있겠다는 마지막 핑계조차 사라졌다는 것. 그것이 더 언짢게 다가왔다. 어떻게든 청소기를 살려내야만 핑계를 더 댈 수 있었다.\n\n‘아이고, 허리야... 너는 뭐에 걸려서 망가졌니...’ 깊은 한숨을 내쉬며 온몸을 구부려 바닥을 보았다. 오랜만의 관절 수축과 이완은 몸조차 여기저기서 뚝뚝 끊어지는 소리를 냈다. 청소기를 흔들던 탓에 먼지들은 여전히 그 낮은 공간을 벗어나지 못하고 날아다니고 있었다. 먼지가 두 눈에 들어와 매웠고, 입으로는 그 일부를 청소기와 서로 나눠 먹었는지 기침이 끊이지 않고 나왔다. 하지만 청소기가 왜 죽었는지 이유를 알아야 했기에 그것을 쥔 손을 놓지 않고 잡아 끌어내어 구출해냈다. 녀석의 입가에는 무언가 큰 종이조각을 물고 있었는데, 그것을 억지로 먹으려다가 결국 망가진 것처럼 보였다. 그렇게 몸뚱이만 건져낸 청소기는 심장이 죽었는지 버튼을 아무리 눌러도 다시 전원이 들어오지 않았다. 간단히 한숨으로 애도를 표하고, 주둥이에 물고 있던 종이조각을 빼내었다. 펼쳐보니 기억에서도 빛이 바랜, 아주 오래된 상장이었다. 겉을 둘러싼 먼지들을 대충 손으로 훑어내어 보니 이십 년 전에 받았던 신춘문예 상장이었다. ‘신춘문예’라는 단어를 보니 그제서야 머릿속에서도 먼지가 일며 기억을 더듬어볼 수 있었다. 단 한 번, 소설 분야 신춘문예에 수상한 기억이 있다. 유명한 작가들부터 모르는 사람들까지 나에게 박수를 쳐주고, 내 이름이 신문 기사로도 났었다. 어느 수상자에게나 하는 말이겠지만 뛰어난 역량을 지닌 작가의 등단이라는 이야기도 듣곤 했다.\n\n하지만 진심으로 좋아했다고 느낀 것은 오직 가족뿐이었다. 너무나 순수하게 웃던 부모님, 그리고 평생을 싸우며 지냈던 동생 녀석도 그날만큼은 부모님과 함께 큰 미소로 나를 인정해줬다. 그러나 언제부터였을까, 순수한 축하는 기대로, 기대는 부담으로 느껴졌다. 그렇게 글에만 몰두한다고 모든 연락을 끊었다. 친구들이 부르는 흔한 동창회나 소소한 모임에도 나가지 않았다. 기대에 부응하는 멋진 글을 쓰겠다는 오만함 하나에 휴대전화 번호를 바꾸고, 친구들에게 그 소식을 알리지 않았다. 자취방에서 책을 읽고, 글쓰기만 반복했고, 부모님은 ‘네가 하고 싶은 일이 있으면 그것에 집중해서 해라’라는 든든한 조언과 응원으로 나를 믿어주었다. 그렇게 한 달이라는 시간이 지나니 친구들을 그리워하지 않게 되었다. 종종 들어가던 소셜 미디어 속 공간조차 너무나 귀찮은 일이라고 느껴져 모든 소통의 창구를 닫아버렸다. 몇 개월이 더 지나가니 친구들의 목소리를 잊게 되었다. 해가 바뀌고 나서는 친구들과 만들었던 추억조차 잊었다. 그렇게 나는 홀로 고독을 쌓아 올렸고, 고립 속에 살며 글을 쓰겠다는 중독에 빠져버렸다.\n\n돌아보면 가족은 내심 명절같이 특별한 날에는 얼굴을 비추길 바랐던 것 같다. 그러나 또래 사촌들이 벌써 결혼을 하거나, 안정적인 직장에서 꽤 높은 직급을 다는 등 좋은 소식을 더하며 전달하는 부모님의 연락에 고독의 벽을 더 높게만 쌓았다. 등단이라는 이름 하나만 얻은 뒤로는 아무것도 이루지 못한 조바심이 결국 고립이라는 섬에 나 자신을 가둔 것이다. 늘 툴툴대던 동생도 언제부터인가 나에게 무한히 상냥해지기 시작했다. 그 태도가 동정심인지 진심에서 우러나오는 친절인지 본심을 알 수 없어서 의심해야만 했다. 그때부터 친구뿐만 아니라 가족의 연락조차 버겁다고 느껴졌다.\n\n신춘문예 당시를 뛰어넘는 명작을 다시 써내기만 하면 된다. 그게 내가 할 일이니까. 이번 글 주제를 ‘잘 사는 방법’으로 정한 것도 세상에 반항심을 담아 한 편의 서사를 이루려고 하다보니 조금 늦어질 뿐이다.\n\n대단한 작품은 보잘것없는 것부터 시작한다고 했다. 집 청소 같은 것들. 하필 상장 때문에 청소기가 망가졌지만 어떻게든 그곳만 청소하면 전 세계적인 문학상을 받을 작품을 쓸 수 있을 것이라는 확신이 들었다. 하필 오늘, 당장. 오랜만에 먼지를 닦아 내야겠다는 생각으로 물티슈를 찾아보았지만, 꼭 필요할 때 보이지 않는 것이 있다. 가까운 마트만 하더라도 걸어서 십 분을 가야 한다. 하지만 그 짧은 시간을 투자하면 세상을 흔들 작품을 써낼 수 있다는 생각이 들이쳤다."
+            },
+            {
+              id: 's2',
+              chapter: '2장',
+              title: '이어폰 없는 골목',
+              status: '탈고',
+              beat: '도어락 피아노 소리를 들으며 물티슈와 건전지 계획을 세우고 나섰지만 이어폰을 두고 와 거친 소음과 지게차 인부들을 마주한다.',
+              summary: '외출길에 도어락 건전지 방전 알림(피아노 소리)을 듣고 물티슈와 건전지를 사기로 계획한다.\n이어폰 없이 나선 횡단보도에서 느리게 건너는 노인을 향해 경적을 울리는 차들에 불편함을 느낀다.\n좁은 골목에서 시멘트 포대를 호흡 맞춰 나르며 웃는 인부들을 어느새 속으로 응원한다.',
+              activeChars: ['c1', 'c4'],
+              pickleNote: '도어락 배터리 교체 알림 멜로디, 골목 지게차 작업 소리.',
+              draft: "밖을 나간 적도 옷장 청소처럼 오래됐다. 어떤 옷을 입어야 할지 알 수 없었다. 창문 밖을 보니 나무는 앙상해졌고, 해는 가장 높은 곳에서 조금 넘어간 듯 보였다. 아직 불그스름한 기운을 보여주지 않는 것을 보면 명작의 첫 문장이 오늘 탄생할 수 있겠다는 생각이 들었다. 파란 하늘보다 회색빛 구름이 더 많이 보였지만 금방 비가 올 것처럼 어두워 보이지는 않았다. 다시 한 번 입가에 미소가 돌아서 화장실까지 가지고 갔다. 샤워기를 붙잡고 머리만 대충 감는데도 여전히 서툴러서 낡은 잠옷의 두 어깨가 천천히 차가워지는 게 느껴졌다. 그래도 기분이 좋을 때 부르는 콧노래를 멈출 수 없었다. 이어서 폼클렌징으로 대충 얼굴에 거품을 내고, 거품 위로 면도기를 갖다 댔다. 삭삭 밀리는 소리도 듣기 좋았다. 온몸이 물로 젖었지만 수건으로 툭툭 털어내고, 먼지 위에 세워진 옷장을 뒤적였다. 그 안에서 입을 만한 옷을 건져낸 후에 신발장에 덩그러니 있는 운동화는 언제부터인가 뒷축은 모두 구겨졌지만 발을 집어넣으니 여전히 푹신해서 걷기에 문제가 없었다. 현관문을 나서기 전, 혹시 켜진 불은 없는지 꼼꼼하게 둘러보고서야 집을 나섰다. 계단을 내려가는 길에 평소에 듣지 못하던 단순하고 짧은 피아노 연주곡이 귀를 간지럽혔다. ‘도어락도 다 됐구나, 건전지도 사야겠다. 벌써 다 닳았다니.’ 그렇게 물티슈와 건전지를 생각하며 완벽한 계획을 세웠다.\n\n“아! 이어폰 두고 왔다!”\n\n귓가에 노랫소리가 들리지 않았다. 아무리 크게 소리쳐도 달라질 것 없는 텅 빈 외침, 머릿속이 복잡해졌지만 다시 올라가는 것은 꽤 귀찮은 일이었다. ‘체력을 낭비하면 명작을 시작하지 못할 수도 있어.’ 그대로 공동현관 문을 열었다. 열자마자 들이닥치는 사회의 소음. 첫 순간부터 꽤나 거칠었다. 삐그덕거리며 열리는 낡은 유리문은 고사하더라도 널널한 공기가 흐르는 도로 위에서 단 한 조각 사소한 공감이나 이해, 사랑의 조각을 찾을 수 없었다. 앞선 차가 잠시 멈춰 있는 순간에 울리는 경적 소리는 심지어 재촉이 담겨 있었는지 끊기지 않고 길게 지속되었는데 앞 차는 조금 느리게 도로를 가로지르는 노인을 기다려주고 있었다.\n\n그는 최선을 다해 걷고 있었다. 노인이 도로를 다 건널 때까지 경적을 울린 차만 하더라도 네 대는 족히 넘었다. 바로 뒷차부터 꼬리를 물고 있는 차들 모두가 그랬다. 그렇게 영문도 모른 채로 닫힌 차창 안에서 분노를 원없이 토하며 경적을 누르기에 바빴다. 노인을 혼자 두고 갈 수 없어서 그가 횡단보도를 다 건너는 모습을 보고서야 갈 길을 재촉했다. 마트를 가는 길은 큰 도로변이나, 좁은 골목길을 가로지르더라도 갈 수 있다. 어떤 길로 가더라도 걸리는 시간은 같았다. 머리는 고민하는 찰나에 두 발은 이미 좁은 골목길 사이를 들어가고 있었다.\n\n출퇴근 시간이 아닌 때의 외출은 늘 낯설다. 이 골목은 폭이 좁아서 경차 한 대만 들어오더라도 힘겨운 싸움이 시작된다. 보행자가 우선이라며 길을 비키지 않는 사람들, 그리고 나름대로 급한 사정이 있는지 경적을 울려대는 차량들이 그 주인공이다. 오늘은 묵직한 쇳덩이가 아스팔트를 연신 때려대는 소리와 모터 소리가 점점 커지더니 뒤에서 작은 경적 소리가 한 번 울렸다. 싸움의 시작이었다. 뒤를 돌아보니 조그마한 지게차 한 대가 나를 노려보며 비켜나기를 기다리고 있었다.\n\n“저기요. 좀 지나갈게요!”\n\n위협적인 지게차의 두 손과 언짢게 들리는 목소리, 싸움을 피하기 위해서 최대한 골목 벽에 몸을 붙였다. 그러나 깡마른 인부는 왜인지 나에게 고개를 숙여주고는 바로 옆 다른 골목으로 들어갔다. 잠시 그 지게차에 시선을 붙여 안을 들여다보니 또 다른 인부들이 쌀쌀한 날씨에도 반팔 차림으로 팔과 다리를 늘렸다 줄이며 몸을 풀고 있었다. 잠시 나갔던 지게차를 기다리며 쉬고 있던 것처럼 보였다. 그들이 밟고 있는 땅 주위만 색이 더 어두웠다. 그러나 네 명의 인부 모두 주저앉기는 커녕 찌뿌둥한 몸을 다시 풀더니 흙먼지 속에서 여유를 만들었다. 그들 앞으로 천천히 지게차가 들어오더니 그들은 일하기 위해 표정을 바꾸었다. 이 차가운 불청객의 위협은 금세 멈췄고 네 명의 인부는 널찍한 팔레트 위로 차곡히 쌓여 있던 시멘트 포대를 날랐다.\n\n“아잇, 형님! 이 회사 것부터 해요!”\n\n“그래! 우리 동생이 원하는 게 그렇다면 그것부터 해야지!”\n\n“자자! 다들 다치지 말고 조심히 하자고!”\n\n“다치면 오늘 우리 다 망하니까 조심해서 해요들!”\n\n지게차 인부의 사투리 섞인 정겨운 말투에 다 같이 웃으며 일하는 일꾼들. 모든 인부들이 작업하는 속도는 제 아무리 기계가 오래되었다고 해도 그것보다 빠를 수는 없었다. 그러나 네 명의 인부는 모두 같은 기계인 것처럼 보였다. 아니면 적어도 한 기계에 꼭 필요한 부품인 것처럼 죽이 잘 맞아 보였다. 그때, 또 한 번 짧은 경적 소리가 들렸다. 이번에는 또 다른 작은 트럭이었다. 그 트럭도 느릿느릿 굴러 들어가더니, 트럭이 한 번 위아래로 요동쳤다. 체격 좋은 인부 한 명이 내리더니 바로 함께 작업을 거들었다. 그렇게 다섯 명은 웃음과 땀방울로 흙바닥을 천천히 깊숙하게 적셔갔다. 그들을 바라보면서 나 자신도 모르는 사이에 그들을 응원하고 있었다. 그러나 이내 정신을 차리고 그들을 등진 채 갈 길을 재촉했다. 이 골목길은 어디나 좁아서 위험했기 때문이다. 등 뒤에서도 그들은 서로에게 다치지 말자는 말과 웃음을 주고받고 있었다."
+            },
+            {
+              id: 's3',
+              chapter: '3장',
+              title: '헬멧을 벗은 청년',
+              status: '탈고',
+              beat: '좁은 골목에서 오토바이와 부딪힐 뻔해 먼저 화를 내지만, 헬멧을 벗은 순한 배달 기사 청년의 사과와 부탁에 마음이 무거워진다.',
+              summary: '맞은편에서 온 오토바이에 놀라 먼저 큰소리를 내지만, 운전자는 순한 표정으로 길 찾기를 부탁한다.\nGPS가 잡히지 않는 골목에서 음식점을 검색해 알려주자 청년은 연신 감사 인사를 건넨다.\n먼저 화를 내려 했던 자신을 돌아보며 단절된 태도를 의심하기 시작한다.',
+              activeChars: ['c1', 'c3'],
+              pickleNote: '좁은 골목 GPS 오차, 배달 기사 급한 통화 톤 참고.',
+              draft: "몇 걸음 가지도 못했는데 갑자기 맞은편에서 오토바이 한 대가 쏜살같이 달려오더니 멈춰 섰다. 갑자기 들이닥친 위협이었다. 본능적으로 몸을 옆으로 비키며 그 운전자에게 큰소리를 던졌다.\n\n“아! 진짜... 골목에서 운전 조심히 하세요! 사람 다칠 뻔했잖아!”\n\n유독 빛나는 헬멧에서 미안하다는 눈치를 찾기란 여간 쉬운 일이 아니었다. 꽤 오래 쳐다보았지만 사실 눈치를 찾는 것이 불가능했다. 헬멧에 그려진 불꽃과 알 수 없는 위압적인 문양들, 운전 습관까지 모든 것을 종합해보니 평소 뉴스 기사로만 듣던 난폭한 배달 기사 아니면 동네를 누비는 무서운 학생이라 생각했다. 앞선 인부들의 웃음과 사람 냄새를 까먹게 한 이 오토바이 운전자가 미웠다.\n\n그 난폭한 운전자는 한 번 더 위협적으로 굉음을 내더니 내 옆으로 오토바이를 움직였다. 그리고 시동을 끄더니 나를 물끄러미 쳐다보았다. 나 역시 언짢은 표정으로 그 운전자를 쳐다보고만 있었다. ‘저 사람은 뭘 잘 했다고 오토바이 멈춰 세우고 쳐다보는거야...’\n\n잠깐의 정적이 골목을 가득 채웠다. 그 운전자는 오토바이에서 내리더니 성큼성큼 다가오고 있었다. 아직 몇 걸음 멀찍이 있는 그는 예상했던 것보다 키도 컸고, 체격 역시 글만 쓰는 나와 달리 ‘다부지다’라는 표현이 딱 맞을 정도로 벌어진 어깨와 등판이 두드러졌다. ‘내가 뒤돌아서 도망쳐야 하나? 아니면 이 사람에게 정중하게 사과해야 하나? 아니야, 이 사람이 운전을 먼저 거칠게...’\n\n그 사이에 오토바이 운전자는 코앞까지 다가왔다. 당당하게 걸어오는 그 모습, 선선한 날 모처럼 드라이브를 나섰다가 왜소한 남성이 시비를 건 상황으로 생각했을 것이 분명했다. 그는 헬멧을 벗으며 나에게 말했다.\n\n“저기요.”\n\n“아니, 선생님께서 운전을...”\n\n한 걸음 물러서며 핑계거리를 준비했다. 그러나 헬멧을 다 벗었더니 눈썹이 내려간 순한 표정의 청년이 드러났다.\n\n“네? 아니요. 방금 많이 놀라신 것 같아서... 제가 이 동네 골목길이 처음이거든요. 배달 음식점을 찾아 가는 길인데, 복잡한 골목이라 이거 GPS도 잘 안 잡히고... 선생님, 너무 죄송하지만 이 음식점이 근처에 있는 것 맞는지 한 번만 봐주실 수 있으세요?”\n\n그는 나보다 더 당황했고 미안해했다. 헬멧 속에서 갇혀 있던 땀방울은 오래 숨죽이고 있다가 겨우 틈을 찾아 조금씩 턱을 따라 흘러 내려가고 있었다. 두 눈에는 초조함과 길을 잃고 어찌 할 줄 모르는 앳된 아이의 모습이 동시에 보였는데, 이 아이가 보여준 화면에는 최근에 생긴 것인지, 젊은 친구들에게만 인기 많은 것인지 낯선 음식점 간판이 떠 있었다. 그리고 하소연한 대로 실시간 지도는 이 골목이 아니라 전혀 다른 도로 위에 우리를 놓아둔 채로 빙글빙글 돌아댔다. 그 아이는 뭔가 급하다는 듯이 연신 음식점 이름을 중얼거리고 있었다.\n\n“잠시만요. 여기가...”\n\n청년의 실시간 지도는 제 역할을 하지 못해서 그가 보여준 음식점을 검색했다. 이 동네 길은 훤히 알고 있으니, 음식점 위치만 알면 그에게 알려줄 수 있었다.\n\n“이쪽 골목이 아니라, 들어오셨던 골목으로 다시 가셔서 좌회전해서 두 블록 더 내려가시면 돼요.”\n\n다행히 가야 할 음식점은 그리 멀지 않은 곳에 있었다. 아주 찰나의 시간, 인터넷이 음식점의 위치를 찾는 시간에도 청년은 계속해서 감사하다는 말만 해댔다.\n\n“네네, 정말 감사합니다!”\n\n청년은 감사하다는 말을 더 하고 싶은 기색이었는데 그새 재촉하는 전화를 받아야 했다.\n\n“네, 지금 근처 다 왔는데요. 차가 좀 막히네요. 금방 도착할 거예요. 네네. 죄송합니다. 음식 받는 대로 빨리 갈게요.”\n\n음식점 아니면 고객의 전화인 것 같았다. 이상하게 그 청년과 오래 대화를 나누고 싶었지만 한편으로 방해하고 싶지 않았다. 헬멧을 다시 쓸 때, 오토바이에 올라탈 때, 오토바이로 왔던 길을 거슬러 갈 때 계속 나에게 고맙다는 인사를 건넸다. 내가 그 청년에게 먼저 화를 내려 했다는 사실이 마음을 무겁게 했다. 그 청년은 나에게 왜 먼저 사과를 하려고 했는지 그 이유를 알고 싶어졌다.\n\n‘참 보기 드문 청년인가... 아니면 원래 다들 저렇게 둥글게 사는 건가... 내가 유별났나...’\n\n주변엔 아무도 없었다. 그저 무성한 추측만 연거푸 해댔다. 그 청년은 곧바로 길을 떠났기 때문에 정답을 알 수 없었다."
+            },
+            {
+              id: 's4',
+              chapter: '4장',
+              title: '마트와 돌아오는 길',
+              status: '탈고',
+              beat: '마트에서 물티슈를 사고 계산원 아주머니의 친절에 당황한 뒤, 돌아오는 길에 인부의 무심한 안부에 대답조차 못 한다.',
+              summary: "마트의 활기와 서로 양해를 구하는 사람들 속에서 물티슈를 사고, 계산원 아주머니의 '자주 오시는 것 같다'는 말에 화끈거림을 느낀다.\n돌아오는 골목에서 폐지 노인과 여전히 웃으며 일하는 인부들을 다시 마주친다.\n인부의 무심한 안부 한 마디에 대답조차 떠오르지 않아 자신이 얼마나 고립돼 있었는지 깨닫는다.",
+              activeChars: ['c1', 'c4', 'c5'],
+              pickleNote: '마트 정육·수산 코너 외침과 무인계산대 옆 직원 응대 말투.',
+              draft: "왜 밖에서 걷게 되었는지 그 이유조차 모호해질 쯤 마트에 도착했다. 물티슈는 바로 찾을 수 있었다. ‘하나 가지고 될까? 먼지는 시간이 지나면 다시 쌓일 텐데... 내가 조금 더 부지런하게 움직여야겠지.’ 작은 마트에도 사람들이 빽빽하게 차 있었다. 저기 뒤편에 손님이 많으나 적으나 목청 높여 고등어와 오징어를 파는 사람, 그 옆 정육 코너에서도 질세라 특가라고 외치며 양념에 재워둔 고기를 팔고 있었다. 그리고 그렇게 목청 높이는 사람 뒤 진열장에 가려진 채로 묵묵히 자신의 앞에 놓인 것들을 손질하는 바쁜 손놀림이 보였다. 또 장바구니를 들고 스쳐 지나가는 사람들 중에는 물건을 사러 온 손님뿐 아니라 빈 매대를 성실하게 채우기 위해 우스운 디자인의 조끼를 입은 직원들도 여러 명 있었다.\n\n누군가는 가볍게 시식만 즐기러 온 듯했고, 또 누군가는 누르지 말아달라는 물건을 손으로 누르고 있었다. 그러나 모든 사람들은 나와 스칠 때마다 또 서로 스칠 때마다 인사와 감사, 양해를 구하고는 했다. 매번 맞닿을 때마다 들리는 말이 둥근 이유를 알 수가 없었다. 그러나 적어도 내 기분을 나쁘게 만들지는 않았다. 그렇게 초특가라고 쓰인 물티슈 한 묶음을 집어 들고 계산을 하기 위해 다시 발을 움직였다. 계산하는 곳에는 무인계산대가 여덟 대 있었다. 두 대는 비어 있는 채로 다음 사람을 기다리고 있었지만 두 다리는 한가해 보이는 계산대로 향했다. 그곳에는 어머니와 나이가 비슷해 보이는 아주머니 한 분이 자리를 지키고 있었다.\n\n“안녕하세요.”\n\n“안녕하세요. 사천구백 원입니다. 포인트 따로 있으세요?”\n\n“아니요. 없어요. 여기 카드...”\n\n“없으세요? 마트 자주 오시는 것 같은데 포인트 하나 만드시면 좋아요. 오천 점 이상 모으면 현금처럼 쓰실 수 있고...”\n\n“다음번에 오면 만들게요. 지금 조금 바빠서요. 죄송해요.”\n\n“네, 그러세요. 여기 카드랑 영수증 받으시고...”\n\n“영수증은 버려주세요. 안녕히 계세요!”\n\n알 수 없는 화끈거림이 몰려 왔다. 마트를 온 것은 분명 이 주나 더 됐기 때문이다. ‘분명 마트를 자주 다니지 않은 것 같은데... 어떻게 나를 기억하고 있는 거지?’ 생각을 깊게 해 봤지만 도저히 알 수 없었다. 그 말도 친절의 한 종류였을까.\n\n집으로 돌아가는 골목길도 머릿속처럼 정리되어 있지 않았다. 보기 드문 청년이 잘못 들어서 오래 머물렀던 골목은 쓰레기 더미 사이에서 폐지를 줍고 있는 노인이 허리를 굽히고 있었다. 그 노인은 자기 몸집의 세 배는 더 되어 보이는 수레를 끌고 다니는 듯했다. 이 골목에는 폐지를 사는 철물점이 없으니 저 노인은 집 앞 큰 길가를 건너야 할 것이다. 노인을 두고 골목을 다시 꺾으니 각각 다른 체격의 인부들은 여전히 시멘트 포대를 나르고 있었다. 그들은 여전히 호방한 웃음소리와 함께 포대를 나르며 즐거운 기계 아니면 한 기계의 부품 그대로였다. ‘바닥이 조금 더 젖었나? 이 날씨에도 대단하네’ 그들이 밟고 있는 땅이 더욱 짙어졌는지 그 채도를 잠깐 재고 있을 때 한 인부와 눈이 마주쳤다.\n\n“여기 지게차 다니니까 조심하세요!”\n\n무심한 듯 받은 한 마디 말은 골목길과 오늘 하루를 더욱 복잡하게 만들었다. 그에게 무슨 말을 건네주어야 할지 알 수 없었다. ‘저 사람에게 고맙다고 해야 할까? 아니야, 몸 쓰는 일을 하니까 조심하라고?’ 그제서야 얼마나 사람들과 대화를 하지 않고 지냈는지 알게 되었다. 멋쩍어 도망치듯 다시 걷던 것을 멈추고 생각에 집중했지만 도저히 마땅한 대답이 생각나지 않았다. 결국 아무 말 없이 인자한 척 웃음만 입꼬리에 건 채로 집으로 걸었다. 그 일꾼들이 내 뒤통수만 보고 입가에 걸린 미소를 알 수는 없겠지만. 곁눈으로 보았을 때 시멘트를 다 나른 빈 땅 위에서 그들은 보람차다는 듯 기지개를 켜고 있었다."
+            },
+            {
+              id: 's5',
+              chapter: '5장',
+              title: '불완전한 계획과 전화',
+              status: '탈고',
+              beat: '건전지를 잊고 돌아왔지만 마음이 불편하지 않음을 느끼고, 창밖 박스 더미가 건너는 걸 지켜본 뒤 엄마에게 전화를 건다.',
+              summary: '집에 돌아와 다시 피아노 소리를 듣지만 건전지를 잊은 불완전한 계획조차 괜찮다고 받아들인다.\n청소 도중 창밖으로 박스 더미가 빨간불이 지나 횡단보도를 건널 때까지 끝까지 지켜본다.\n기침이 멎은 뒤 엄마에게 오랜만에 전화를 걸어 다음 주말 내려가겠다고 말한다.',
+              activeChars: ['c1', 'c2'],
+              pickleNote: '',
+              draft: "그렇게 몇 번, 다시 골목을 꺾고 걷다 보니 집 앞 도로까지 금세 도착했다. 차들은 빠르게 달리고 있었고, 신호에 맞춰 멈추기를 반복했다. 차들이 달리는 소리는 마음을 편하게 했다. 운동화를 벗고 들어오니 아주 단순한 피아노 소리가 다시 한 번 울렸다. 완벽해야 했던 계획이 틀어졌다. 건전지를 잊고 사지 않았지만 마음이 불편하지 않았다. 어쩌면 며칠 뒤에나 나갈 다음 외출에 사오면 된다는 확신이 있었다. 아니, 그래도 됐다. 물티슈를 뜯고 집 청소를 시작했다. 문득 밖에서 날카로운 경적 소리가 계속해서 들렸다. 혹시, 횡단보도에서 사고가 난 것은 아닐까. 청소를 멈추고 창밖을 바라보니 산더미만큼 높게 쌓인 박스 더미가 느리지만 조금씩 움직이고 있었다. 갑자기 시작된 기침, 먼지가 곳곳에 날리고 있었다. 그러나 마음은 유독 바닥에 붙어 있었다. 박스 더미는 횡단보도 신호가 빨간불이 된 뒤에도 한참이 지난 뒤에야 건너편으로 건너갔다. 건너간 것을 다 보고서야 시선을 뗄 수 있었다. 기침도 멎었겠다, 침대에 던져두었던 휴대폰을 찾아 들었다. 그리고 손이 가는 대로 오랜만에 전화를 걸었다.\n\n“어, 엄마, 오랜만이지? 다음 주말에 내려가려고... 몸 아픈 곳은 없지?”\n\n단 한 번의 전화, 엄마는 등단의 기쁨을 다시 안을 수 있었다."
+            }
+          ],
+          customBanned: [
+            { word: '알 수 없는', tip: '구체적인 단서나 인상으로 바꿔 쓰세요.' },
+            { word: '왠지 모를', tip: '불필요한 모호함입니다. 삭제해 보세요.' }
+          ],
+          dailyLogs: {}
+        };
+      }
+
+      function createBlankData() {
+        return {
+          isSample: false,
+          meta: {
+            title: '새 소설 프로젝트',
+            genre: '',
+            pov: '3인칭 제한적 시점 / 과거형',
+            povBoundary: '',
+            povDistance: '',
+            povRule: '',
+            targetChars: 80000,
+            dailyGoal: 1500,
+            theme: '',
+            motif: ''
+          },
+          world: {
+            time: '',
+            space: '',
+            rulesAir: '',
+            full: '',
+            styleRhythm: '짧은 단문과 호흡 있는 중문을 섞는다. 번역투(~에 대해, ~하는 것이었다)와 습관 부사를 피한다.',
+            styleSenses: '',
+            styleRules: '',
+            conflict: '',
+            stakes: '',
+            compact: '',
+            bannedCliches: ''
+          },
+          plot: { crack: '', choice: '', pointOfNoReturn: '', residue: '' },
+          characters: [],
+          relationships: [],
+          nodePositions: {},
+          foreshadowing: [],
+          scenes: [
+            {
+              id: 's_' + Date.now(),
+              chapter: '1장',
+              title: '첫 번째 씬',
+              status: '아이디어',
+              beat: '',
+              summary: '',
+              activeChars: [],
+              pickleNote: '',
+              draft: ''
+            }
+          ],
+          customBanned: [],
+          dailyLogs: {}
+        };
+      }
+
+      // State
+      let state = loadState();
+      let activeTab = 'bible';
+      let activeStep = 4;
+      let activeSceneId = state.scenes[0] ? state.scenes[0].id : null;
+      let expandedSceneIds = new Set(activeSceneId ? [activeSceneId] : []);
+      let linterSceneId = state.scenes[2] ? state.scenes[2].id : (state.scenes[0] ? state.scenes[0].id : null);
+      let activeBibleSub = 'chars';
+      let lintFilters = { trans: true, cliche: true, emotion: true, custom: true };
+      let promptOpts = { includeWorld: true, includeStyle: true, includePrevSummary: true, includeForeshadow: true, includePickle: true, targetLen: '1500자 내외' };
+
+      function parseCompactToFields(world) {
+        if (!world) return { setting: '', mood: '', conflict: '' };
+        if (world.setting !== undefined || world.mood !== undefined || world.conflict !== undefined) {
+          return {
+            setting: world.setting || '',
+            mood: world.mood || '',
+            conflict: world.conflict || ''
+          };
+        }
+        const raw = String(world.compact || '');
+        const grab = (label) => {
+          const re = new RegExp('(?:^|\\n)\\s*(?:\\d+\\.\\s*)?' + label + '\\s*[:：]\\s*(.+)');
+          const m = raw.match(re);
+          return m ? m[1].trim() : '';
+        };
+        const setting = grab('배경');
+        const mood = grab('분위기');
+        const conflict = grab('(핵심\\s*)?갈등');
+        if (!setting && !mood && !conflict && raw.trim()) {
+          const lines = raw.split(/\n+/).map(l => l.replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
+          return { setting: lines[0] || '', mood: lines[1] || '', conflict: lines[2] || '' };
+        }
+        return { setting, mood, conflict };
+      }
+
+      function compileCharCompact(c) {
+        const parts = [];
+        if (c.want && c.want.trim()) parts.push(`욕망: ${c.want.trim()}`);
+        if (c.need && c.need.trim()) parts.push(`결핍: ${c.need.trim()}`);
+        if (c.flaw && c.flaw.trim()) parts.push(`약점/모순: ${c.flaw.trim()}`);
+        if (c.conflictAxis && c.conflictAxis.trim()) parts.push(`대립축: ${c.conflictAxis.trim()}`);
+        if (!parts.length && c.compact && c.compact.trim()) return c.compact.trim();
+        return parts.join(' / ');
+      }
+
+      function compileWorldCompact(world) {
+        const parts = [];
+        if (world.time && world.time.trim()) parts.push(`시간: ${world.time.trim()}`);
+        if (world.space && world.space.trim()) parts.push(`공간: ${world.space.trim()}`);
+        if (world.rulesAir && world.rulesAir.trim()) parts.push(`규칙과 공기: ${world.rulesAir.trim()}`);
+        return parts.join('\n');
+      }
+
+      function compileConflictCompact(world) {
+        const parts = [];
+        if (world.conflict && world.conflict.trim()) parts.push(`갈등: ${world.conflict.trim()}`);
+        if (world.stakes && world.stakes.trim()) parts.push(`왜 싸우는가: ${world.stakes.trim()}`);
+        return parts.join('\n');
+      }
+
+      function compilePlotSpine(plot) {
+        if (!plot) return '';
+        const parts = [];
+        if (plot.crack && plot.crack.trim()) parts.push(`균열(발단): ${plot.crack.trim()}`);
+        if (plot.choice && plot.choice.trim()) parts.push(`선택과 대가: ${plot.choice.trim()}`);
+        if (plot.pointOfNoReturn && plot.pointOfNoReturn.trim()) parts.push(`돌이킬 수 없는 지점: ${plot.pointOfNoReturn.trim()}`);
+        if (plot.residue && plot.residue.trim()) parts.push(`잔여(결말): ${plot.residue.trim()}`);
+        return parts.join('\n');
+      }
+
+      function compilePovCompact(meta) {
+        if (!meta) return '';
+        const parts = [];
+        if (meta.pov && meta.pov.trim()) parts.push(`시점/시제: ${meta.pov.trim()}`);
+        if (meta.povBoundary && meta.povBoundary.trim()) parts.push(`정보의 경계: ${meta.povBoundary.trim()}`);
+        if (meta.povDistance && meta.povDistance.trim()) parts.push(`거리감: ${meta.povDistance.trim()}`);
+        if (meta.povRule && meta.povRule.trim()) parts.push(`일관성 규칙: ${meta.povRule.trim()}`);
+        return parts.join('\n');
+      }
+
+      function compileStyleCompact(world) {
+        if (!world) return '';
+        const parts = [];
+        if (world.styleRhythm && world.styleRhythm.trim()) parts.push(`문장 길이와 리듬: ${world.styleRhythm.trim()}`);
+        if (world.styleSenses && world.styleSenses.trim()) parts.push(`감각의 비중: ${world.styleSenses.trim()}`);
+        if (!parts.length && world.styleRules && world.styleRules.trim()) return world.styleRules.trim();
+        return parts.join('\n');
+      }
+
+      function normalizeState(parsed) {
+        parsed.world = parsed.world || {};
+        const fields = parseCompactToFields(parsed.world);
+        if (parsed.world.time === undefined) parsed.world.time = '';
+        if (parsed.world.space === undefined) parsed.world.space = fields.setting || '';
+        if (parsed.world.rulesAir === undefined) parsed.world.rulesAir = fields.mood || '';
+        if (parsed.world.conflict === undefined) parsed.world.conflict = fields.conflict || '';
+        if (parsed.world.stakes === undefined) parsed.world.stakes = '';
+        if (parsed.world.styleRhythm === undefined) parsed.world.styleRhythm = parsed.world.styleRules || '';
+        if (parsed.world.styleSenses === undefined) parsed.world.styleSenses = '';
+        parsed.world.compact = compileWorldCompact(parsed.world);
+        parsed.plot = parsed.plot || { crack: '', choice: '', pointOfNoReturn: '', residue: '' };
+        parsed.characters = Array.isArray(parsed.characters) ? parsed.characters : [];
+        parsed.characters.forEach(c => {
+          if (c.want === undefined) c.want = c.compact || '';
+          if (c.need === undefined) c.need = '';
+          if (c.flaw === undefined) c.flaw = '';
+          if (c.conflictAxis === undefined) c.conflictAxis = '';
+          c.compact = compileCharCompact(c);
+        });
+
+        parsed.customBanned = Array.isArray(parsed.customBanned) ? parsed.customBanned : [];
+        if (parsed.world.bannedCliches && parsed.world.bannedCliches.trim()) {
+          const existing = new Set(parsed.customBanned.map(x => (x.word || '').trim()));
+          parsed.world.bannedCliches.split(/[,\n]+/).map(s => s.trim()).filter(Boolean).forEach(w => {
+            if (!existing.has(w)) {
+              parsed.customBanned.push({ word: w, tip: '작품 금지 클리셰' });
+              existing.add(w);
+            }
+          });
+          parsed.world.bannedCliches = '';
+        }
+        parsed.meta = parsed.meta || {};
+        if (parsed.meta.theme === undefined) parsed.meta.theme = '';
+        if (parsed.meta.motif === undefined) parsed.meta.motif = '';
+        if (parsed.meta.povBoundary === undefined) parsed.meta.povBoundary = '';
+        if (parsed.meta.povDistance === undefined) parsed.meta.povDistance = '';
+        if (parsed.meta.povRule === undefined) parsed.meta.povRule = '';
+        parsed.relationships = Array.isArray(parsed.relationships) ? parsed.relationships : [];
+        parsed.nodePositions = (parsed.nodePositions && typeof parsed.nodePositions === 'object') ? parsed.nodePositions : {};
+        return parsed;
+      }
+
+      function createEmptyState() {
+        return {
+          isSample: false,
+          meta: { title: '' },
+          scenes: [
+            {
+              id: 'scene-1',
+              title: '',
+              draft: '',
+              summary: '',
+              notes: '',
+            },
+          ],
+          characters: [],
+          relationships: [],
+          nodePositions: {},
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.meta && Array.isArray(parsed.scenes)) {
+              if (parsed.isSample && parsed.meta.title === '겨울의 인쇄소') {
+                return normalizeState(createEmptyState());
+              }
+              return normalizeState(parsed);
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+        return normalizeState(createEmptyState());
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        const lbl = document.getElementById('themeLabel');
+        if (lbl) lbl.textContent = theme === 'dark' ? '종이 라이트' : '웜 다크';
+        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+      }
+
+      function initTheme() {
+        let t = 'light';
+        try { t = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
+        applyTheme(t);
+      }
+
+      // Utility
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function estimateTokens(text) {
+        if (!text) return 0;
+        const hangul = (text.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []).length;
+        const spaces = (text.match(/\s/g) || []).length;
+        const other = Math.max(0, text.length - hangul - spaces);
+        return Math.max(1, Math.round(hangul * 0.72 + other * 0.28 + spaces * 0.18));
+      }
+
+      function countChars(text, excludeSpaces = false) {
+        if (!text) return 0;
+        return excludeSpaces ? text.replace(/\s+/g, '').length : text.length;
+      }
+
+      function showToast(msg) {
+        const c = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        c.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2200);
+      }
+
+      function copyText(text, successMsg = '클립보드에 복사했습니다.') {
+        if (!text) { showToast('복사할 내용이 없습니다.'); return; }
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast(successMsg);
+          } catch (e) {
+            showToast('복사에 실패했습니다. 직접 선택해 복사해주세요.');
+          }
+          ta.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function openModal({ title, body, contentEl, actions }) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').textContent = body || '';
+        const cc = document.getElementById('modalCustomContent');
+        cc.innerHTML = '';
+        if (contentEl) cc.appendChild(contentEl);
+        const act = document.getElementById('modalActions');
+        act.innerHTML = '';
+        (actions || []).forEach(a => {
+          const b = document.createElement('button');
+          b.className = 'btn ' + (a.className || '');
+          b.textContent = a.label;
+          b.addEventListener('click', () => {
+            if (a.onClick) a.onClick();
+            if (a.close !== false) closeModal();
+          });
+          act.appendChild(b);
+        });
+        document.getElementById('modalBackdrop').classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('open');
+      }
+
+      // Linter Engine
+      function analyzeProse(text) {
+        const src = String(text || '');
+        const customWords = (state.customBanned || []).filter(item => item.word && item.word.trim());
+        const matches = [];
+
+        function pushMatch(start, end, cat, label, tip) {
+          matches.push({ start, end, cat, label, tip, text: src.slice(start, end) });
+        }
+
+        ['trans', 'cliche', 'emotion'].forEach(cat => {
+          LINT_RULES[cat].forEach(rule => {
+            rule.re.lastIndex = 0;
+            let m;
+            while ((m = rule.re.exec(src)) !== null) {
+              const s = m.index + (m[1] && /^\s$/.test(m[1]) ? m[1].length : 0);
+              const e = m.index + m[0].length;
+              if (e > s) pushMatch(s, e, cat, rule.label, rule.tip);
+              if (m.index === rule.re.lastIndex) rule.re.lastIndex++;
+            }
+          });
+        });
+
+        customWords.forEach(cw => {
+          const word = cw.word.trim();
+          const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp(escaped, 'g');
+          let m;
+          while ((m = re.exec(src)) !== null) {
+            pushMatch(m.index, m.index + m[0].length, 'custom', `금지어: ${word}`, cw.tip || '사용자 금지어 사전 항목입니다.');
+          }
+        });
+
+        // Sentence splitting for repetition / rhythm
+        const rawSentences = [];
+        const sentRe = /[^.!?\n]+[.!?]?/g;
+        let sm;
+        while ((sm = sentRe.exec(src)) !== null) {
+          const raw = sm[0];
+          const trimmed = raw.trim();
+          if (trimmed.length >= 2) {
+            rawSentences.push({ text: trimmed, start: sm.index, end: sm.index + raw.length });
+          }
+        }
+
+        const rhythmWarnings = [];
+        // Consecutive endings check (~다. / ~었다. / ~있었다.)
+        let runEnd = [];
+        function endingKey(s) {
+          const t = s.replace(/["'”’)\]]+$/g, '').trim();
+          if (/(있었다|없었다|이었다|였다)\.$/.test(t)) return '었/였/있었다.';
+          if (/(했다|았다|었다|졌다)\.$/.test(t)) return '과거형(~다.)';
+          if (/다\.$/.test(t)) return '~다.';
+          return null;
+        }
+        rawSentences.forEach((s, idx) => {
+          const key = endingKey(s.text);
+          if (key && (runEnd.length === 0 || runEnd[runEnd.length - 1].key === key)) {
+            runEnd.push({ idx, key, text: s.text });
+          } else {
+            if (runEnd.length >= 3) {
+              rhythmWarnings.push({
+                cat: 'rhythm',
+                label: `어미 반복 (${runEnd.length}연속)`,
+                sentence: runEnd.map(x => x.text).join(' '),
+                tip: `동일한 문장 끝맺음(${runEnd[0].key})이 ${runEnd.length}번 이어집니다. 단문 체언 종결이나 대사로 호흡을 끊어보세요.`
+              });
+            }
+            runEnd = key ? [{ idx, key, text: s.text }] : [];
+          }
+        });
+        if (runEnd.length >= 3) {
+          rhythmWarnings.push({
+            cat: 'rhythm',
+            label: `어미 반복 (${runEnd.length}연속)`,
+            sentence: runEnd.map(x => x.text).join(' '),
+            tip: `동일한 문장 끝맺음(${runEnd[0].key})이 ${runEnd.length}번 이어집니다. 호흡에 변화를 주세요.`
+          });
+        }
+
+        // Uniform sentence length warning
+        const lengths = rawSentences.map(s => s.text.length);
+        if (lengths.length >= 4) {
+          const avg = lengths.reduce((a, b) => a + b, 0) / lengths.length;
+          const variance = lengths.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / lengths.length;
+          const std = Math.sqrt(variance);
+          if (avg >= 18 && std < 9) {
+            rhythmWarnings.push({
+              cat: 'rhythm',
+              label: '문장 길이 균일(단조로운 AI 리듬)',
+              sentence: `평균 ${Math.round(avg)}자 / 표준편차 ${std.toFixed(1)}자 (${lengths.length}문장)`,
+              tip: '문장 길이가 지나치게 고릅니다. 10자 이내 짧은 문장과 45자 이상 긴 문장을 섞어 리듬감을 살리세요.'
+            });
+          }
+        }
+
+        // Map matches to sentences for surgical rewrite prompt
+        const flaggedSentences = [];
+        const sentMap = new Map();
+        rawSentences.forEach((s, i) => {
+          const hits = matches.filter(m => m.start >= s.start && m.start < s.end);
+          if (hits.length > 0) {
+            const labels = Array.from(new Set(hits.map(h => h.label)));
+            sentMap.set(i, { sentence: s.text, hits, labels });
+          }
+        });
+        sentMap.forEach(v => flaggedSentences.push(v));
+
+        const counts = {
+          trans: matches.filter(m => m.cat === 'trans').length,
+          cliche: matches.filter(m => m.cat === 'cliche').length,
+          emotion: matches.filter(m => m.cat === 'emotion').length,
+          custom: matches.filter(m => m.cat === 'custom').length,
+          rhythm: rhythmWarnings.length
+        };
+
+        const charLen = Math.max(100, countChars(src, true));
+        const penaltyRaw = counts.trans * 4 + counts.cliche * 7 + counts.emotion * 5 + counts.custom * 8 + counts.rhythm * 6;
+        const densityFactor = src.trim().length === 0 ? 0 : Math.min(1.4, 300 / charLen);
+        const score = src.trim().length === 0 ? 100 : Math.max(0, Math.round(100 - Math.min(100, penaltyRaw * Math.max(0.65, densityFactor))));
+
+        return { matches, counts, rhythmWarnings, flaggedSentences, sentenceCount: rawSentences.length, score };
+      }
+
+      function buildHighlightedHtml(text, matches, activeFilters) {
+        if (!text) return '<span class="muted">분석할 본문을 입력하면 여기에 하이라이트가 표시됩니다.</span>';
+        const filtered = matches
+          .filter(m => activeFilters[m.cat])
+          .sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+
+        const nonOverlapping = [];
+        let cursor = 0;
+        filtered.forEach(m => {
+          if (m.start >= cursor) {
+            nonOverlapping.push(m);
+            cursor = m.end;
+          }
+        });
+
+        let html = '';
+        let pos = 0;
+        nonOverlapping.forEach(m => {
+          html += escapeHtml(text.slice(pos, m.start));
+          html += `<mark class="lint-hl hl-${m.cat}" title="${escapeHtml(m.label + ' — ' + m.tip)}">${escapeHtml(text.slice(m.start, m.end))}</mark>`;
+          pos = m.end;
+        });
+        html += escapeHtml(text.slice(pos));
+        return html;
+      }
+
+      function buildSurgicalRewritePrompt(text, analysis) {
+        if (!analysis.flaggedSentences.length && !analysis.rhythmWarnings.length) {
+          return '[감지된 AI 문체 문제 없음]\n현재 본문에서 주요 번역투·상투어·추상 감정 서술이 감지되지 않았습니다.';
+        }
+        const lines = [];
+        lines.push('[역할] 한국어 소설 문체 교정자 (외과수술식 최소 수정)');
+        lines.push('[목표] 아래 문제 문장만 자연스러운 한국어 문체로 다듬어라. 전체 씬을 다시 쓰지 마라.');
+        const stTxt = compileStyleCompact(state.world);
+        if (stTxt) {
+          lines.push(`\n[작품 문체 규칙]\n${stTxt}`);
+        }
+        const bw = (state.customBanned || []).map(x => (x.word || '').trim()).filter(Boolean);
+        if (bw.length) {
+          lines.push(`피할 금지 표현: ${bw.join(', ')}`);
+        }
+        lines.push('\n[교정 대상 문장 목록]');
+        analysis.flaggedSentences.forEach((item, idx) => {
+          lines.push(`${idx + 1}. "${item.sentence}"`);
+          lines.push(`   - 감지: ${item.labels.join(', ')}`);
+        });
+        if (analysis.rhythmWarnings.length) {
+          lines.push('\n[추가 리듬 참고]');
+          analysis.rhythmWarnings.forEach(w => lines.push(`- ${w.label}: ${w.tip}`));
+        }
+        lines.push('\n[출력 형식]');
+        lines.push('번호별로 수정안 1개(필요시 대안 1개)와 변경 이유를 한 줄로만 제시하라. 서론·총평은 생략하라.');
+        return lines.join('\n');
+      }
+
+      // Scene helpers
+      function getScene(id) {
+        return state.scenes.find(s => s.id === id) || state.scenes[0] || null;
+      }
+
+      function getPrevScene(scene) {
+        const idx = state.scenes.findIndex(s => s.id === scene.id);
+        return idx > 0 ? state.scenes[idx - 1] : null;
+      }
+
+      function getFullManuscriptTokens() {
+        const allDrafts = state.scenes.map(s => s.draft || '').join('\n\n');
+        const allBible = [
+          state.world.full,
+          state.world.compact,
+          state.world.styleRules,
+          ...state.characters.map(c => `${c.name}: ${c.full} ${c.compact}`),
+          ...state.foreshadowing.map(f => `${f.title}: ${f.note}`)
+        ].join('\n');
+        return estimateTokens(allDrafts + '\n' + allBible);
+      }
+
+      // Prompt Builder (6-step workflow, structured 글 설정 fields wired compactly)
+      function buildStepPrompt(stepId, scene) {
+        if (!scene) return '글 설정 → 사건·플롯에서 씬을 추가하세요.';
+        const prev = getPrevScene(scene);
+        const activeChars = state.characters.filter(c => (scene.activeChars || []).includes(c.id));
+        const openForeshadow = state.foreshadowing.filter(f => f.status !== '회수');
+        const bannedWords = (state.customBanned || []).map(x => (x.word || '').trim()).filter(Boolean);
+        const worldTxt = compileWorldCompact(state.world);
+        const conflictTxt = compileConflictCompact(state.world);
+        const spineTxt = compilePlotSpine(state.plot);
+        const povTxt = compilePovCompact(state.meta);
+        const styleTxt = compileStyleCompact(state.world);
+        const lines = [];
+
+        if (stepId === 1) {
+          lines.push('[도구: Gemini · 1단계 기획 (목표·훅 설계)]');
+          lines.push(`작품: ${state.meta.title} (${state.meta.genre || '소설'})`);
+          if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
+          if (conflictTxt) lines.push(`\n[핵심 갈등]\n${conflictTxt}`);
+          if (spineTxt) lines.push(`\n[전체 4단계 서사 뼈대]\n${spineTxt}`);
+          if (state.meta.theme && state.meta.theme.trim()) {
+            lines.push(`\n[주제 · 중심 질문]\n${state.meta.theme.trim()}${state.meta.motif ? ' (모티프: ' + state.meta.motif.trim() + ')' : ''}`);
+          }
+          lines.push(`\n[기획 대상 씬: ${scene.chapter} · ${scene.title}]`);
+          lines.push(`현재 메모/목표: ${scene.beat || '(미입력 — 자유롭게 목표를 제안해줘)'}`);
+          if (activeChars.length) {
+            lines.push(`등장인물:\n${activeChars.map(c => `- ${c.name}(${c.role}): ${compileCharCompact(c)}`).join('\n')}`);
+            const charIdSet = new Set(activeChars.map(c => c.id));
+            const relPairs = (state.relationships || []).filter(r => charIdSet.has(r.from) && charIdSet.has(r.to));
+            if (relPairs.length) {
+              const nameOf = (id) => (state.characters.find(c => c.id === id) || {}).name || '';
+              lines.push(`인물 관계: ${relPairs.map(r => `${nameOf(r.from)}${r.dir === 'to' ? '→' : '↔'}${nameOf(r.to)}(${r.label})`).join(', ')}`);
+            }
+          }
+          lines.push('\n[요청]');
+          lines.push('1. 이 씬에서 반드시 일어나야 할 핵심 사건 1개와 인물 감정 변화 1줄을 제안해라.');
+          lines.push('2. 장면의 시작 이미지와 다음 씬을 궁금하게 만드는 엔딩 훅 2개를 짧게 제안해라.');
+        } else if (stepId === 2) {
+          lines.push('[도구: Gemini · 2단계 플롯 점검 (갈등·개연성·복선)]');
+          lines.push(`작품: ${state.meta.title} (${state.meta.genre || '소설'})`);
+          if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
+          if (conflictTxt) lines.push(`\n[핵심 갈등]\n${conflictTxt}`);
+          if (spineTxt) lines.push(`\n[전체 4단계 서사 뼈대]\n${spineTxt}`);
+          if (prev && promptOpts.includePrevSummary && prev.summary) {
+            lines.push(`\n[직전 씬(${prev.title}) 3줄 요약]\n${prev.summary.trim()}`);
+          }
+          lines.push(`\n[점검 대상 씬: ${scene.chapter} · ${scene.title}]`);
+          lines.push(`비트/목표: ${scene.beat || '(미입력)'}`);
+          if (activeChars.length) {
+            lines.push(`등장인물:\n${activeChars.map(c => `- ${c.name}(${c.role}): ${compileCharCompact(c)}`).join('\n')}`);
+          }
+          if (state.meta.theme && state.meta.theme.trim()) {
+            lines.push(`\n[주제 · 중심 질문]\n${state.meta.theme.trim()}`);
+          }
+          if (promptOpts.includeForeshadow && openForeshadow.length) {
+            lines.push(`\n[미회수 복선]\n${openForeshadow.map(f => `- [${f.status}] ${f.title} (${f.targetScene || '미정'}): ${f.note}`).join('\n')}`);
+          }
+          lines.push('\n[요청]');
+          lines.push('1. 이 씬의 인과관계·개연성에 구멍이 없는지 3줄 이내로 점검해라.');
+          lines.push('2. 독자 긴장을 높일 갈등 비트 1개와, 위 미회수 복선을 자연스럽게 스치거나 회수할 지점을 제안해라.');
+        } else if (stepId === 3) {
+          lines.push('[도구: 피클(Pickle) · 3단계 자료/구어체 체크]');
+          lines.push('※ 이 질문은 Gemini 메인 집필 스레드 밖에서 사용해 토큰을 아끼세요.');
+          lines.push(`\n배경/장르: ${state.meta.genre || '소설'} / ${scene.chapter} · ${scene.title}`);
+          if (worldTxt) lines.push(worldTxt);
+          lines.push(`씬 상황: ${scene.beat || '(현재 씬의 핵심 상황을 한 줄로 적어 물어보세요)'}`);
+          if (activeChars.length) {
+            lines.push(`말투 확인할 인물: ${activeChars.map(c => `${c.name}(${compileCharCompact(c)})`).join(' / ')}`);
+          }
+          lines.push('\n[피클에게 물어볼 질문]');
+          lines.push('1. 이 장면에 꼭 들어가면 현실감이 사는 현장 소리·냄새·소품 디테일 5가지만 짧게 알려줘.');
+          lines.push('2. 이 상황에서 한국어 실제 구어체로 어색하지 않은 짧은 대사 톤 예시 3개만 줘.');
+          lines.push('3. 내가 놓친 직업·시대·장소 고증 오류가 있을 만한 포인트가 있으면 짚어줘.');
+        } else if (stepId === 4) {
+          lines.push('[도구: Gemini · 4단계 초고 구성]');
+          lines.push(`작품: ${state.meta.title} | 목표 분량: ${promptOpts.targetLen}`);
+          if (povTxt) lines.push(`\n[시점 규칙]\n${povTxt}`);
+          if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
+          if (promptOpts.includePrevSummary && prev && prev.summary) {
+            lines.push(`\n[직전 씬(${prev.title}) 3줄 요약]\n${prev.summary.trim()}`);
+          }
+          if (activeChars.length) {
+            lines.push(`\n[등장 캐릭터 (이번 씬 한정)]\n${activeChars.map(c => `- ${c.name}: ${compileCharCompact(c)}`).join('\n')}`);
+          }
+          if (promptOpts.includeForeshadow && openForeshadow.length) {
+            lines.push(`\n[미회수 복선 (맥락 유지용)]\n${openForeshadow.map(f => `- [${f.status}] ${f.title}${f.targetScene ? ' (' + f.targetScene + ')' : ''}: ${f.note}`).join('\n')}`);
+          }
+          if (promptOpts.includePickle && scene.pickleNote && scene.pickleNote.trim()) {
+            lines.push(`\n[피클 자료·구어체 메모]\n${scene.pickleNote.trim()}`);
+          }
+          lines.push(`\n[작성할 씬: ${scene.chapter} · ${scene.title}]`);
+          lines.push(`목표 비트: ${scene.beat || '(미입력)'}`);
+          if (promptOpts.includeStyle && styleTxt) lines.push(`\n[문체]\n${styleTxt}`);
+          if (bannedWords.length) lines.push(`피할 금지 표현: ${bannedWords.join(', ')}`);
+          lines.push('\n[출력 지침] 설명이나 서론 없이 바로 소설 본문만 작성하라.');
+        } else if (stepId === 5) {
+          const analysis = analyzeProse(scene.draft || '');
+          lines.push(buildSurgicalRewritePrompt(scene.draft || '', analysis));
+        } else if (stepId === 6) {
+          lines.push('[도구: Gemini · 6단계 회차 마감 압축]');
+          lines.push(`대상 씬: ${scene.chapter} · ${scene.title}`);
+          lines.push('\n[현재 씬 초고]');
+          lines.push((scene.draft || '').trim() || '(초고를 붙여넣어 주세요)');
+          if (openForeshadow.length) {
+            lines.push(`\n[추적 중인 미회수 복선]\n${openForeshadow.map(f => `- ${f.title} (${f.status})`).join('\n')}`);
+          }
+          lines.push('\n[압축 출력 형식 — 다음 화 토큰 절감용]');
+          lines.push('1. 3줄 요약 (1줄: 핵심 사건 / 2줄: 인물 관계·감정 변화 / 3줄: 다음 화로 넘어가는 갈등·떡밥)');
+          lines.push('2. 복선 상태 변화 (새로 심음 / 진행 / 회수)');
+          lines.push('3. 등장인물 상태 업데이트 (한 줄 메모)');
+        }
+        return lines.join('\n');
+      }
+
+      // Render Functions
+      function renderHeader() {
+        document.getElementById('headerProjectTitle').textContent = state.meta.title || '무제 프로젝트';
+        document.getElementById('sampleBadge').style.display = state.isSample ? 'inline-block' : 'none';
+        const totalChars = state.scenes.reduce((sum, s) => sum + countChars(s.draft || ''), 0);
+        const target = Math.max(1, Number(state.meta.targetChars) || 40000);
+        document.getElementById('headerProgressText').textContent = `${totalChars.toLocaleString()} / ${target.toLocaleString()}자`;
+        document.getElementById('badgeBibleCount').textContent =
+          state.characters.length + state.foreshadowing.length + state.scenes.length;
+
+        const openFsCount = state.foreshadowing.filter(f => f.status !== '회수').length;
+        const fsBadge = document.getElementById('badgeForeshadowOpen');
+        if (fsBadge) {
+          fsBadge.textContent = openFsCount;
+          fsBadge.className = 'side-mini-badge' + (openFsCount === 0 ? ' zero' : '');
+        }
+        const lintScene = getScene(linterSceneId);
+        const lintCount = lintScene ? (analyzeProse(lintScene.draft || '').flaggedSentences.length + analyzeProse(lintScene.draft || '').rhythmWarnings.length) : 0;
+        const badge = document.getElementById('badgeLintCount');
+        badge.textContent = lintCount;
+        badge.className = 'tab-badge' + (lintCount > 0 ? ' warn' : '');
+        renderTimeline();
+        renderProgressTab();
+      }
+
+      function getSceneHooks(scene, idx) {
+        const sceneNumLabel = `씬 ${idx + 1}`;
+        const sceneTitle = (scene.title || '').trim();
+        return state.foreshadowing.filter(f => {
+          if (f.status === '회수') return false;
+          const t = (f.targetScene || '').trim();
+          if (!t) return false;
+          return t.includes(sceneNumLabel) || t === String(idx + 1) || (sceneTitle && t.includes(sceneTitle));
+        });
+      }
+
+      function getSceneSnippet(scene) {
+        const sumFirst = String(scene.summary || '').split(/\n+/).map(x => x.trim()).filter(Boolean)[0];
+        if (sumFirst) return sumFirst;
+        const beat = String(scene.beat || '').trim();
+        if (beat) return beat;
+        return '핵심 사건 메모 없음';
+      }
+
+      function setTimelineOpen(isOpen) {
+        const el = document.getElementById('storyTimeline');
+        const btn = document.getElementById('btnToggleTimeline');
+        const head = document.getElementById('timelineToggleBar');
+        if (!el || !btn || !head) return;
+        el.classList.toggle('collapsed', !isOpen);
+        btn.textContent = isOpen ? '타임라인 접기' : '타임라인 열기';
+        head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        try { localStorage.setItem(TIMELINE_KEY, isOpen ? '1' : '0'); } catch (e) {}
+      }
+
+      function renderTimeline() {
+        const track = document.getElementById('timelineTrack');
+        const meta = document.getElementById('timelineMetaText');
+        if (!track) return;
+        const doneCount = state.scenes.filter(s => s.status === '탈고').length;
+        if (meta) {
+          meta.textContent = `전체 ${state.scenes.length}씬 (탈고 ${doneCount}) · 노드 클릭 시 해당 씬 글쓰기로 이동`;
+        }
+        if (!state.scenes.length) {
+          track.innerHTML = '<div class="muted" style="padding:6px 0;font-size:12px;">등록된 씬이 없습니다. 글 설정 → 사건·플롯에서 씬을 추가하세요.</div>';
+          return;
+        }
+        const parts = [];
+        state.scenes.forEach((s, idx) => {
+          if (idx > 0) parts.push('<div class="tl-connector" aria-hidden="true"><span>›</span></div>');
+          const isCur = s.id === activeSceneId;
+          const stClass = STATUS_CLASS[s.status] || 'st-idea';
+          const snippet = getSceneSnippet(s);
+          const hooks = getSceneHooks(s, idx);
+          const hookBadge = hooks.length
+            ? `<span class="tl-hook-badge" title="${escapeHtml(hooks.map(h => '[' + h.status + '] ' + h.title).join('\n'))}">회수 예정 ${hooks.length}</span>`
+            : '';
+          parts.push(`
+            <button class="tl-node ${isCur ? 'active' : ''}" data-tl-scene="${s.id}" title="${escapeHtml(s.chapter + ' · ' + s.title + '\n' + snippet)}">
+              <div class="tl-node-top">
+                <span class="tl-title">${escapeHtml(s.chapter)} · ${escapeHtml(s.title)}</span>
+                <span class="tl-dot ${stClass}" title="${escapeHtml(s.status)}"></span>
+              </div>
+              <div class="tl-snippet">${escapeHtml(snippet)}</div>
+              <div class="tl-foot">
+                <span>${escapeHtml(s.status)} · ${countChars(s.draft).toLocaleString()}자</span>
+                ${hookBadge}
+              </div>
+            </button>
+          `);
+        });
+        track.innerHTML = parts.join('');
+        track.querySelectorAll('[data-tl-scene]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeSceneId = btn.dataset.tlScene;
+            expandedSceneIds.add(activeSceneId);
+            if (activeTab !== 'orch') switchTab('orch');
+            else renderOrchTab();
+            renderTimeline();
+          });
+        });
+      }
+
+      function renderOrchTab() {
+        if (!state.scenes.some(s => s.id === activeSceneId) && state.scenes[0]) {
+          activeSceneId = state.scenes[0].id;
+        }
+        const scene = getScene(activeSceneId);
+        const statusSel = document.getElementById('orchStatusQuick');
+        statusSel.innerHTML = STATUS_ORDER.map(st => `<option value="${st}">${st}</option>`).join('');
+
+        if (scene) {
+          document.getElementById('orchSceneBreadcrumb').textContent = `${scene.chapter} · ${scene.title}`;
+          statusSel.value = scene.status;
+          const pill = document.getElementById('orchSceneStatusPill');
+          pill.textContent = scene.status;
+          pill.className = 'status-pill ' + (STATUS_CLASS[scene.status] || 'st-idea');
+          document.getElementById('orchPickleNotes').value = scene.pickleNote || '';
+          document.getElementById('orchDraftInput').value = scene.draft || '';
+          document.getElementById('orchSummaryInput').value = scene.summary || '';
+          document.getElementById('summaryTokenHint').textContent = `요약 토큰: ${estimateTokens(scene.summary || '')} tok`;
+          const a = analyzeProse(scene.draft || '');
+          document.getElementById('orchDraftStats').textContent =
+            `${countChars(scene.draft).toLocaleString()}자 (공백 제외 ${countChars(scene.draft, true).toLocaleString()}자) · 문체 ${a.score}점`;
+        }
+        renderSidebarSceneTree();
+
+        // Stepper
+        const stepBar = document.getElementById('stepBar');
+        stepBar.innerHTML = STEPS.map(st => `
+          <button class="step-btn ${st.id === activeStep ? 'active is-' + st.tool : ''}" data-step="${st.id}">
+            <div class="step-top">
+              <span class="step-num">STEP ${st.id}</span>
+              <span class="tool-badge tool-${st.tool}" style="font-size:10px;padding:1px 6px;">${st.tool === 'pickle' ? '피클' : 'Gemini'}</span>
+            </div>
+            <div class="step-label">${st.short}</div>
+            <div class="step-desc">${st.tool === 'pickle' ? '0 토큰 보조' : '압축 투입'}</div>
+          </button>
+        `).join('');
+        stepBar.querySelectorAll('.step-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeStep = Number(btn.dataset.step);
+            syncSidebarSubnav();
+            renderOrchTab();
+          });
+        });
+
+        // Active Step Header & Button color
+        const stepMeta = STEPS.find(s => s.id === activeStep);
+        document.getElementById('activeStepTitle').textContent = stepMeta.title;
+        document.getElementById('activeStepDesc').textContent = stepMeta.desc;
+        const badge = document.getElementById('activeStepToolBadge');
+        badge.textContent = stepMeta.toolLabel;
+        badge.className = 'tool-badge tool-' + stepMeta.tool;
+        const copyBtn = document.getElementById('btnCopyPrompt');
+        copyBtn.className = 'btn ' + (stepMeta.tool === 'pickle' ? 'btn-pickle' : 'btn-gemini');
+        document.getElementById('btnGoLinterFromOrch').style.display = activeStep === 5 ? 'inline-flex' : 'none';
+
+        // Options toggles
+        const optsEl = document.getElementById('promptOptionsArea');
+        if (activeStep === 1 || activeStep === 2 || activeStep === 4) {
+          optsEl.innerHTML = `
+            <div class="flex-between">
+              <div class="chip-group">
+                <button class="chip-toggle ${promptOpts.includeWorld ? 'on' : ''}" data-popt="includeWorld">세계관 3줄</button>
+                <button class="chip-toggle ${promptOpts.includePrevSummary ? 'on' : ''}" data-popt="includePrevSummary">직전 씬 요약</button>
+                <button class="chip-toggle ${promptOpts.includeStyle ? 'on' : ''}" data-popt="includeStyle">문체 규칙</button>
+                <button class="chip-toggle ${promptOpts.includePickle ? 'on' : ''}" data-popt="includePickle">피클 메모</button>
+                <button class="chip-toggle ${promptOpts.includeForeshadow ? 'on' : ''}" data-popt="includeForeshadow">미회수 복선</button>
+              </div>
+              ${activeStep === 4 ? `<select class="select" id="targetLenSel" style="width:auto;padding:4px 8px;font-size:12px;">
+                <option ${promptOpts.targetLen === '1000자 내외' ? 'selected' : ''}>1000자 내외</option>
+                <option ${promptOpts.targetLen === '1500자 내외' ? 'selected' : ''}>1500자 내외</option>
+                <option ${promptOpts.targetLen === '2500자 내외' ? 'selected' : ''}>2500자 내외</option>
+                <option ${promptOpts.targetLen === '3500자 내외' ? 'selected' : ''}>3500자 내외</option>
+              </select>` : ''}
+            </div>
+          `;
+          optsEl.querySelectorAll('[data-popt]').forEach(b => {
+            b.addEventListener('click', () => {
+              const k = b.dataset.popt;
+              promptOpts[k] = !promptOpts[k];
+              renderOrchTab();
+            });
+          });
+          const lenSel = document.getElementById('targetLenSel');
+          if (lenSel) lenSel.addEventListener('change', () => { promptOpts.targetLen = lenSel.value; updateOrchPrompt(); });
+        } else {
+          optsEl.innerHTML = '';
+        }
+
+        updateOrchPrompt();
+      }
+
+      function updateOrchPrompt() {
+        const scene = getScene(activeSceneId);
+        const prompt = buildStepPrompt(activeStep, scene);
+        document.getElementById('generatedPromptBox').value = prompt;
+        document.getElementById('promptCharCount').textContent = `${prompt.length.toLocaleString()}자`;
+
+        const curTok = activeStep === 3 ? 0 : estimateTokens(prompt);
+        const fullTok = Math.max(curTok, getFullManuscriptTokens());
+        const savedPct = fullTok > 0 ? Math.max(0, Math.round((1 - curTok / fullTok) * 100)) : 0;
+
+        document.getElementById('tokCurrent').textContent = activeStep === 3 ? '0 (보조)' : curTok.toLocaleString();
+        document.getElementById('tokFull').textContent = fullTok.toLocaleString();
+        document.getElementById('tokSavedPct').textContent = activeStep === 3 ? '메인 스레드 100% 절감' : `${savedPct}% 절감`;
+
+        const ratio = fullTok > 0 ? Math.min(100, Math.max(activeStep === 3 ? 2 : 5, Math.round((curTok / fullTok) * 100))) : 5;
+        const bar = document.getElementById('tokBarFill');
+        bar.style.width = ratio + '%';
+        bar.style.background = activeStep === 3 ? 'var(--pickle)' : 'var(--gemini)';
+      }
+
+      // Story Bible Render
+      function renderUnifiedBannedChips() {
+        const listEl = document.getElementById('unifiedBannedList');
+        if (!listEl) return;
+        if (!state.customBanned.length) {
+          listEl.innerHTML = '<span class="muted">등록된 금지 클리셰가 없습니다. 위에서 추가하세요.</span>';
+          return;
+        }
+        listEl.innerHTML = state.customBanned.map((item, idx) => `
+          <span class="chip-toggle" style="cursor:default;" title="${escapeHtml(item.tip || '')}">
+            <strong>${escapeHtml(item.word)}</strong>
+            <button data-del-ub="${idx}" style="border:none;background:transparent;cursor:pointer;color:var(--danger);font-weight:700;padding:0 2px;" title="삭제">×</button>
+          </span>
+        `).join('');
+        listEl.querySelectorAll('[data-del-ub]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.customBanned.splice(Number(btn.dataset.delUb), 1);
+            saveState();
+            renderUnifiedBannedChips();
+            if (activeTab === 'linter') runLiveLint();
+          });
+        });
+      }
+
+      function ensureNodePositions() {
+        const cx = 360, cy = 150;
+        const rx = 220, ry = 95;
+        const n = state.characters.length;
+        state.characters.forEach((c, idx) => {
+          if (!state.nodePositions[c.id]) {
+            const angle = (Math.PI * 2 * idx) / Math.max(1, n) - Math.PI / 2;
+            state.nodePositions[c.id] = {
+              x: Math.round(cx + Math.cos(angle) * (n === 2 ? (idx === 0 ? -160 : 160) : rx)),
+              y: Math.round(cy + (n === 2 ? 0 : Math.sin(angle) * ry))
+            };
+          }
+        });
+      }
+
+      function autoLayoutRelNodes() {
+        state.nodePositions = {};
+        ensureNodePositions();
+        saveState();
+        renderRelationshipGraph();
+      }
+
+      function renderRelationshipGraph() {
+        const card = document.getElementById('relGraphCard');
+        if (!card) return;
+        if (state.characters.length < 2) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'block';
+        ensureNodePositions();
+
+        const fromSel = document.getElementById('relFromSelect');
+        const toSel = document.getElementById('relToSelect');
+        const prevFrom = fromSel.value;
+        const prevTo = toSel.value;
+        const optsHtml = state.characters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        fromSel.innerHTML = optsHtml;
+        toSel.innerHTML = optsHtml;
+        if (state.characters.some(c => c.id === prevFrom)) fromSel.value = prevFrom;
+        if (state.characters.some(c => c.id === prevTo) && prevTo !== fromSel.value) toSel.value = prevTo;
+        else if (state.characters[1]) toSel.value = state.characters[1].id;
+
+        const svg = document.getElementById('relGraphSvg');
+        const edgesLayer = document.getElementById('relEdgesLayer');
+        const nodesLayer = document.getElementById('relNodesLayer');
+        const validIds = new Set(state.characters.map(c => c.id));
+        const activeRels = (state.relationships || []).filter(r => validIds.has(r.from) && validIds.has(r.to) && r.from !== r.to);
+
+        edgesLayer.innerHTML = activeRels.map(r => {
+          const p1 = state.nodePositions[r.from];
+          const p2 = state.nodePositions[r.to];
+          const mx = (p1.x + p2.x) / 2;
+          const my = (p1.y + p2.y) / 2;
+          const txt = r.label || '관계';
+          const pillW = Math.max(48, txt.length * 11 + 14);
+          const markerEnd = r.dir === 'to' ? 'marker-end="url(#relArrowEnd)"' : '';
+          return `
+            <g>
+              <line class="rel-edge-line" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" ${markerEnd}></line>
+              <rect class="rel-edge-label-bg" x="${mx - pillW / 2}" y="${my - 11}" width="${pillW}" height="22" rx="11"></rect>
+              <text class="rel-edge-label-txt" x="${mx}" y="${my + 4}" text-anchor="middle">${escapeHtml(txt)}</text>
+            </g>
+          `;
+        }).join('');
+
+        nodesLayer.innerHTML = state.characters.map(c => {
+          const p = state.nodePositions[c.id];
+          const shortRole = (c.role || '').split('·')[0].trim().slice(0, 10);
+          const nameTxt = c.name || '무명';
+          const nodeW = Math.max(116, nameTxt.length * 12 + 34);
+          return `
+            <g class="rel-node-group" data-node-id="${c.id}" transform="translate(${p.x}, ${p.y})">
+              <rect class="rel-node-rect" x="${-nodeW / 2}" y="-24" width="${nodeW}" height="48" rx="24"></rect>
+              <text class="rel-node-name" x="0" y="-2" text-anchor="middle">${escapeHtml(nameTxt)}</text>
+              <text class="rel-node-role" x="0" y="13" text-anchor="middle">${escapeHtml(shortRole || '인물')}</text>
+            </g>
+          `;
+        }).join('');
+
+        // Gentle drag-to-move nodes inside SVG
+        nodesLayer.querySelectorAll('.rel-node-group').forEach(g => {
+          g.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const nid = g.dataset.nodeId;
+            const pt = svg.createSVGPoint();
+            const getSvgCoord = (ev) => {
+              pt.x = ev.clientX; pt.y = ev.clientY;
+              return pt.matrixTransform(svg.getScreenCTM().inverse());
+            };
+            const onMove = (ev) => {
+              const p = getSvgCoord(ev);
+              state.nodePositions[nid] = {
+                x: Math.max(66, Math.min(654, Math.round(p.x))),
+                y: Math.max(30, Math.min(270, Math.round(p.y)))
+              };
+              renderRelationshipGraph();
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              saveState();
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+        });
+
+        // Relationship list below graph
+        const listEl = document.getElementById('relList');
+        const nameOf = (id) => (state.characters.find(c => c.id === id) || {}).name || '?';
+        if (!activeRels.length) {
+          listEl.innerHTML = '<div class="muted" style="font-size:12px;">아직 등록된 관계가 없습니다. 위에서 두 인물을 선택해 관계를 추가해 보세요.</div>';
+        } else {
+          listEl.innerHTML = activeRels.map(r => `
+            <div class="rel-row">
+              <div>
+                <strong>${escapeHtml(nameOf(r.from))}</strong>
+                <span class="muted" style="margin:0 6px;">${r.dir === 'to' ? '→' : '↔'}</span>
+                <strong>${escapeHtml(nameOf(r.to))}</strong>
+                <span class="tool-badge tool-gemini" style="margin-left:8px;">${escapeHtml(r.label)}</span>
+              </div>
+              <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11.5px;" data-del-rel="${r.id}">삭제</button>
+            </div>
+          `).join('');
+          listEl.querySelectorAll('[data-del-rel]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.relationships = state.relationships.filter(x => x.id !== btn.dataset.delRel);
+              saveState();
+              renderRelationshipGraph();
+              showToast('관계를 삭제했습니다.');
+            });
+          });
+        }
+      }
+
+      function renderBibleTab() {
+        document.getElementById('metaTitle').value = state.meta.title || '';
+        document.getElementById('metaGenre').value = state.meta.genre || '';
+        document.getElementById('metaPov').value = state.meta.pov || '';
+        document.getElementById('metaTheme').value = state.meta.theme || '';
+        document.getElementById('metaMotif').value = state.meta.motif || '';
+        renderRelationshipGraph();
+        document.getElementById('worldTime').value = state.world.time || '';
+        document.getElementById('worldSpace').value = state.world.space || '';
+        document.getElementById('worldRulesAir').value = state.world.rulesAir || '';
+        document.getElementById('worldConflict').value = state.world.conflict || '';
+        document.getElementById('worldStakes').value = state.world.stakes || '';
+        document.getElementById('worldFull').value = state.world.full || '';
+        document.getElementById('plotCrack').value = (state.plot && state.plot.crack) || '';
+        document.getElementById('plotChoice').value = (state.plot && state.plot.choice) || '';
+        document.getElementById('plotPoint').value = (state.plot && state.plot.pointOfNoReturn) || '';
+        document.getElementById('plotResidue').value = (state.plot && state.plot.residue) || '';
+        document.getElementById('povBoundary').value = state.meta.povBoundary || '';
+        document.getElementById('povDistance').value = state.meta.povDistance || '';
+        document.getElementById('povRule').value = state.meta.povRule || '';
+        document.getElementById('styleRhythm').value = state.world.styleRhythm || '';
+        document.getElementById('styleSenses').value = state.world.styleSenses || '';
+        state.world.compact = compileWorldCompact(state.world);
+        document.getElementById('worldCompactTok').textContent = `압축 요약 약 ${estimateTokens(state.world.compact)} tok · 빈 항목은 프롬프트에서 제외됩니다.`;
+        renderUnifiedBannedChips();
+
+        // Characters
+        const charList = document.getElementById('charList');
+        if (!state.characters.length) {
+          charList.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">등록된 캐릭터가 없습니다. "+ 캐릭터 추가"로 시작하세요.</div>`;
+        } else {
+          charList.innerHTML = state.characters.map(c => `
+            <div class="item-card" data-cid="${c.id}">
+              <div class="item-card-top">
+                <div style="flex:1;">
+                  <div class="grid-2" style="gap:8px;">
+                    <input class="input" data-field="name" value="${escapeHtml(c.name)}" placeholder="이름" style="font-weight:700;" />
+                    <input class="input" data-field="role" value="${escapeHtml(c.role)}" placeholder="역할" />
+                  </div>
+                </div>
+                <button class="btn btn-danger btn-sm" data-del-char="${c.id}">삭제</button>
+              </div>
+              <div class="grid-2" style="gap:8px;">
+                <div>
+                  <label class="field-label">표면적 욕망 (Want)</label>
+                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="겉으로 이루고 싶은 목표" />
+                </div>
+                <div>
+                  <label class="field-label">근원적 결핍 (Need)</label>
+                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="내면의 진짜 필요·결핍" />
+                </div>
+                <div>
+                  <label class="field-label">약점과 모순</label>
+                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="말투·버릇·모순적 선택" />
+                </div>
+                <div>
+                  <label class="field-label">대립축</label>
+                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="부딪히는 인물·가치" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label">기타 인물 메모 <span class="badge-excluded">프롬프트 미반영</span></label>
+                <textarea class="textarea" data-field="full" rows="2" placeholder="자유 메모 (기본 프롬프트 미투입)">${escapeHtml(c.full || '')}</textarea>
+              </div>
+            </div>
+          `).join('');
+          charList.querySelectorAll('.item-card').forEach(card => {
+            const id = card.dataset.cid;
+            card.querySelectorAll('[data-field]').forEach(el => {
+              el.addEventListener('input', () => {
+                const c = state.characters.find(x => x.id === id);
+                if (c) { c[el.dataset.field] = el.value; c.compact = compileCharCompact(c); saveState(); renderHeader(); if (el.dataset.field === 'name' || el.dataset.field === 'role') renderRelationshipGraph(); }
+              });
+            });
+          });
+          charList.querySelectorAll('[data-del-char]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.delChar;
+              state.characters = state.characters.filter(x => x.id !== id);
+              state.relationships = (state.relationships || []).filter(r => r.from !== id && r.to !== id);
+              if (state.nodePositions) delete state.nodePositions[id];
+              state.scenes.forEach(s => { s.activeChars = (s.activeChars || []).filter(cid => cid !== id); });
+              saveState(); renderBibleTab(); renderHeader();
+              showToast('캐릭터를 삭제했습니다.');
+            });
+          });
+        }
+
+        // Foreshadowing
+        const fsList = document.getElementById('foreshadowList');
+        if (!state.foreshadowing.length) {
+          fsList.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">등록된 복선/떡밥이 없습니다.</div>`;
+        } else {
+          fsList.innerHTML = state.foreshadowing.map(f => `
+            <div class="item-card" data-fid="${f.id}">
+              <div class="item-card-top">
+                <input class="input" data-field="title" value="${escapeHtml(f.title)}" placeholder="복선 제목" style="font-weight:700;" />
+                <select class="select" data-field="status" style="width:auto;">
+                  <option ${f.status === '심음' ? 'selected' : ''}>심음</option>
+                  <option ${f.status === '진행' ? 'selected' : ''}>진행</option>
+                  <option ${f.status === '회수' ? 'selected' : ''}>회수</option>
+                </select>
+                <button class="btn btn-danger btn-sm" data-del-fs="${f.id}">삭제</button>
+              </div>
+              <div class="grid-2" style="gap:8px;">
+                <div>
+                  <label class="field-label">목표 회수 씬</label>
+                  <input class="input" data-field="targetScene" value="${escapeHtml(f.targetScene)}" placeholder="예: 씬 5" />
+                </div>
+                <div>
+                  <label class="field-label">한 줄 압축 메모</label>
+                  <input class="input" data-field="note" value="${escapeHtml(f.note)}" placeholder="핵심 단서 요약" />
+                </div>
+              </div>
+            </div>
+          `).join('');
+          fsList.querySelectorAll('.item-card').forEach(card => {
+            const id = card.dataset.fid;
+            card.querySelectorAll('[data-field]').forEach(el => {
+              el.addEventListener('input', () => {
+                const f = state.foreshadowing.find(x => x.id === id);
+                if (f) { f[el.dataset.field] = el.value; saveState(); renderHeader(); }
+              });
+            });
+          });
+          fsList.querySelectorAll('[data-del-fs]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.foreshadowing = state.foreshadowing.filter(x => x.id !== btn.dataset.delFs);
+              saveState(); renderBibleTab(); renderHeader();
+              showToast('복선을 삭제했습니다.');
+            });
+          });
+        }
+
+        // Scenes
+        const scList = document.getElementById('sceneList');
+        if (!state.scenes.length) {
+          scList.innerHTML = `<div class="empty-state">등록된 씬이 없습니다. "+ 씬 추가"를 눌러 시작하세요.</div>`;
+        } else {
+          scList.innerHTML = state.scenes.map((s, idx) => `
+            <div class="item-card" data-sid="${s.id}">
+              <div class="item-card-top" style="flex-wrap:wrap;">
+                <div class="flex-row" style="flex:1;min-width:240px;">
+                  <span class="muted" style="font-weight:700;">#${idx + 1}</span>
+                  <input class="input" data-field="chapter" value="${escapeHtml(s.chapter)}" placeholder="장" style="width:82px;" />
+                  <input class="input" data-field="title" value="${escapeHtml(s.title)}" placeholder="씬 제목" style="flex:1;font-weight:700;min-width:140px;" />
+                </div>
+                <div class="flex-row">
+                  <span class="muted">${countChars(s.draft).toLocaleString()}자</span>
+                  <select class="select" data-field="status" style="width:auto;padding:5px 8px;font-size:12.5px;">
+                    ${STATUS_ORDER.map(st => `<option ${s.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                  <button class="btn btn-sm" data-open-orch="${s.id}">집필 열기</button>
+                  <button class="btn btn-danger btn-sm" data-del-scene="${s.id}">삭제</button>
+                </div>
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div>
+                  <label class="field-label">씬 목표 / 핵심 비트</label>
+                  <textarea class="textarea" data-field="beat" rows="2">${escapeHtml(s.beat)}</textarea>
+                </div>
+                <div>
+                  <label class="field-label">3줄 압축 요약 (다음 씬 투입용)</label>
+                  <textarea class="textarea" data-field="summary" rows="2">${escapeHtml(s.summary)}</textarea>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">이 씬 등장 캐릭터 (체크된 캐릭터만 초고 프롬프트 투입)</label>
+                <div class="chip-group">
+                  ${state.characters.length ? state.characters.map(c => {
+                    const on = (s.activeChars || []).includes(c.id);
+                    return `<button class="chip-toggle ${on ? 'on' : ''}" data-toggle-char="${c.id}" data-scene-id="${s.id}">${escapeHtml(c.name)}</button>`;
+                  }).join('') : '<span class="muted">먼저 캐릭터 시트에서 캐릭터를 추가하세요.</span>'}
+                </div>
+              </div>
+            </div>
+          `).join('');
+
+          scList.querySelectorAll('.item-card').forEach(card => {
+            const id = card.dataset.sid;
+            card.querySelectorAll('[data-field]').forEach(el => {
+              el.addEventListener('input', () => {
+                const s = state.scenes.find(x => x.id === id);
+                if (s) { s[el.dataset.field] = el.value; saveState(); renderHeader(); }
+              });
+            });
+          });
+          scList.querySelectorAll('[data-toggle-char]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const s = state.scenes.find(x => x.id === btn.dataset.sceneId);
+              const cid = btn.dataset.toggleChar;
+              if (!s) return;
+              s.activeChars = s.activeChars || [];
+              if (s.activeChars.includes(cid)) s.activeChars = s.activeChars.filter(x => x !== cid);
+              else s.activeChars.push(cid);
+              saveState();
+              renderBibleTab();
+            });
+          });
+          scList.querySelectorAll('[data-open-orch]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeSceneId = btn.dataset.openOrch;
+              expandedSceneIds.add(activeSceneId);
+              switchTab('orch');
+            });
+          });
+          scList.querySelectorAll('[data-del-scene]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (state.scenes.length <= 1) { showToast('최소 1개의 씬은 유지해야 합니다.'); return; }
+              state.scenes = state.scenes.filter(x => x.id !== btn.dataset.delScene);
+              if (activeSceneId === btn.dataset.delScene) activeSceneId = state.scenes[0].id;
+              if (linterSceneId === btn.dataset.delScene) linterSceneId = state.scenes[0].id;
+              saveState(); renderProgressTab(); renderBibleTab(); renderHeader();
+              showToast('씬을 삭제했습니다.');
+            });
+          });
+        }
+      }
+
+      // Linter Tab Render
+      function renderLinterTab(preserveInput = false) {
+        const sel = document.getElementById('linterSceneSelect');
+        sel.innerHTML = state.scenes.map(s =>
+          `<option value="${s.id}">${escapeHtml(s.chapter)} · ${escapeHtml(s.title)} (${countChars(s.draft).toLocaleString()}자)</option>`
+        ).join('');
+        if (state.scenes.some(s => s.id === linterSceneId)) sel.value = linterSceneId;
+        else if (state.scenes[0]) { linterSceneId = state.scenes[0].id; sel.value = linterSceneId; }
+
+        if (!preserveInput) {
+          const s = getScene(linterSceneId);
+          document.getElementById('linterInput').value = s ? (s.draft || '') : '';
+        }
+
+        // Custom banned words
+        const cwList = document.getElementById('customWordList');
+        if (!state.customBanned.length) {
+          cwList.innerHTML = '<span class="muted">등록된 금지어가 없습니다.</span>';
+        } else {
+          cwList.innerHTML = state.customBanned.map((item, idx) => `
+            <span class="chip-toggle" style="cursor:default;">
+              <strong>${escapeHtml(item.word)}</strong>
+              <button data-del-cw="${idx}" style="border:none;background:transparent;cursor:pointer;color:var(--danger);font-weight:700;padding:0 2px;" title="삭제">×</button>
+            </span>
+          `).join('');
+          cwList.querySelectorAll('[data-del-cw]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.customBanned.splice(Number(btn.dataset.delCw), 1);
+              saveState();
+              renderLinterTab(true);
+            });
+          });
+        }
+
+        runLiveLint();
+      }
+
+      function runLiveLint() {
+        const text = document.getElementById('linterInput').value || '';
+        const analysis = analyzeProse(text);
+
+        document.getElementById('linterTextMeta').textContent = `${countChars(text).toLocaleString()}자 · ${analysis.sentenceCount}문장`;
+        const scoreEl = document.getElementById('lintScoreVal');
+        scoreEl.textContent = analysis.score;
+        scoreEl.style.color = analysis.score >= 80 ? 'var(--ok)' : (analysis.score >= 55 ? 'var(--warn)' : 'var(--danger)');
+
+        document.getElementById('lintSummaryBadges').innerHTML = `
+          <span class="lint-tag tag-trans">번역투 ${analysis.counts.trans}</span>
+          <span class="lint-tag tag-cliche">상투어 ${analysis.counts.cliche}</span>
+          <span class="lint-tag tag-emotion">추상감정 ${analysis.counts.emotion}</span>
+          <span class="lint-tag tag-rhythm">리듬·반복 ${analysis.counts.rhythm}</span>
+          <span class="lint-tag tag-custom">금지어 ${analysis.counts.custom}</span>
+        `;
+
+        document.getElementById('linterPreview').innerHTML = buildHighlightedHtml(text, analysis.matches, lintFilters);
+
+        const issueList = document.getElementById('lintIssueList');
+        const visibleSents = analysis.flaggedSentences.filter(item =>
+          item.hits.some(h => lintFilters[h.cat])
+        );
+        document.getElementById('lintIssueCountLabel').textContent =
+          `감지 문장 ${visibleSents.length}건 · 리듬 경고 ${analysis.rhythmWarnings.length}건`;
+
+        if (!visibleSents.length && !analysis.rhythmWarnings.length) {
+          issueList.innerHTML = `<div class="empty-state">현재 필터 기준으로 감지된 AI 문체 패턴이 없습니다. 깔끔합니다!</div>`;
+        } else {
+          const sentHtml = visibleSents.map(item => {
+            const tags = Array.from(new Set(item.hits.filter(h => lintFilters[h.cat]).map(h =>
+              `<span class="lint-tag tag-${h.cat}">${escapeHtml(h.label)}</span>`
+            ))).join('');
+            const tips = Array.from(new Set(item.hits.filter(h => lintFilters[h.cat]).map(h => h.tip))).slice(0, 2).join(' · ');
+            return `
+              <div class="lint-item">
+                <div class="lint-item-head">${tags}</div>
+                <div class="lint-sentence">"${escapeHtml(item.sentence)}"</div>
+                <div class="lint-tip">${escapeHtml(tips)}</div>
+              </div>
+            `;
+          }).join('');
+          const rhythmHtml = analysis.rhythmWarnings.map(w => `
+            <div class="lint-item">
+              <div class="lint-item-head"><span class="lint-tag tag-rhythm">${escapeHtml(w.label)}</span></div>
+              <div class="lint-sentence">${escapeHtml(w.sentence)}</div>
+              <div class="lint-tip">${escapeHtml(w.tip)}</div>
+            </div>
+          `).join('');
+          issueList.innerHTML = rhythmHtml + sentHtml;
+        }
+
+        const surgicalPrompt = buildSurgicalRewritePrompt(text, analysis);
+        document.getElementById('surgicalPromptBox').value = surgicalPrompt;
+        const sTok = estimateTokens(surgicalPrompt);
+        const fullTok = Math.max(sTok, estimateTokens(text) + 120);
+        const saved = fullTok > 0 && text.trim() ? Math.max(0, Math.round((1 - sTok / fullTok) * 100)) : 0;
+        document.getElementById('surgTok').textContent = sTok.toLocaleString();
+        document.getElementById('surgSaved').textContent = `${saved}% 절감`;
+      }
+
+      // Sidebar Live Progress Summary
+      function renderProgressTab() {
+        const totalChars = state.scenes.reduce((s, x) => s + countChars(x.draft || ''), 0);
+        const target = Math.max(1000, Number(state.meta.targetChars) || 40000);
+        const pct = Math.min(100, Math.round((totalChars / target) * 100));
+        const doneCount = state.scenes.filter(s => s.status === '탈고').length;
+
+        const elTotal = document.getElementById('statTotalChars');
+        if (elTotal) elTotal.textContent = totalChars.toLocaleString() + '자';
+        const elPct = document.getElementById('statPct');
+        if (elPct) elPct.textContent = `${pct}%`;
+        const elBar = document.getElementById('statPctBar');
+        if (elBar) elBar.style.width = `${pct}%`;
+        const elDone = document.getElementById('statDoneScenes');
+        if (elDone) elDone.textContent = `${doneCount} / ${state.scenes.length}`;
+        const elTarget = document.getElementById('targetCharsInput');
+        if (elTarget && document.activeElement !== elTarget) elTarget.value = target;
+      }
+
+      // Navigation
+      function getStepDoneMap(scene) {
+        const hasDraft = (scene.draft || '').trim().length > 0;
+        const score = hasDraft ? analyzeProse(scene.draft).score : 0;
+        return {
+          1: (scene.beat || '').trim().length > 0,
+          2: (scene.beat || '').trim().length > 0 && scene.status !== '아이디어',
+          3: (scene.pickleNote || '').trim().length > 0,
+          4: hasDraft,
+          5: scene.status === '탈고' || (hasDraft && score >= 85),
+          6: (scene.summary || '').trim().length > 0
+        };
+      }
+
+      function renderSidebarSceneTree() {
+        const tree = document.getElementById('sideOrchSubnav');
+        if (!tree) return;
+        if (!state.scenes.length) {
+          tree.innerHTML = '<div class="muted" style="padding:6px 8px;font-size:11.5px;">등록된 씬이 없습니다.</div>';
+          return;
+        }
+        tree.innerHTML = state.scenes.map(s => {
+          const isCur = s.id === activeSceneId;
+          const isExp = expandedSceneIds.has(s.id);
+          const doneMap = getStepDoneMap(s);
+          const doneCount = Object.values(doneMap).filter(Boolean).length;
+          return `
+            <div class="side-scene-group ${isCur ? 'active-scene' : ''} ${isExp ? 'expanded' : ''}">
+              <button class="side-scene-head" data-toggle-scene-tree="${s.id}">
+                <span class="side-scene-title">
+                  <span class="side-scene-chev">▶</span>
+                  <span title="${escapeHtml(s.chapter + ' · ' + s.title)}">${escapeHtml(s.chapter)} · ${escapeHtml(s.title)}</span>
+                </span>
+                <span style="font-size:10px;color:var(--text-faint);flex-shrink:0;">${doneCount}/6</span>
+              </button>
+              <div class="side-scene-steps">
+                ${STEPS.map(st => `
+                  <button class="side-step-item ${st.tool === 'pickle' ? 'is-pickle' : ''} ${isCur && activeStep === st.id ? 'active' : ''}" data-pick-scene="${s.id}" data-pick-step="${st.id}">
+                    <span>${st.id}. ${st.short}</span>
+                    <span class="step-dot ${st.tool === 'pickle' ? 'pickle' : ''} ${doneMap[st.id] ? 'done' : ''}" title="${doneMap[st.id] ? '완료됨' : '미완료'}"></span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        tree.querySelectorAll('[data-toggle-scene-tree]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.toggleSceneTree;
+            if (expandedSceneIds.has(sid)) expandedSceneIds.delete(sid);
+            else expandedSceneIds.add(sid);
+            renderSidebarSceneTree();
+          });
+        });
+        tree.querySelectorAll('[data-pick-scene]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeSceneId = btn.dataset.pickScene;
+            activeStep = Number(btn.dataset.pickStep);
+            expandedSceneIds.add(activeSceneId);
+            if (activeTab !== 'orch') switchTab('orch');
+            else renderOrchTab();
+            closeMobileSidebar();
+          });
+        });
+      }
+
+      function syncSidebarSubnav() {
+        const bibleSub = document.getElementById('sideBibleSubnav');
+        const orchSub = document.getElementById('sideOrchSubnav');
+        if (bibleSub) bibleSub.style.display = activeTab === 'bible' ? 'flex' : 'none';
+        if (orchSub) {
+          orchSub.style.display = activeTab === 'orch' ? 'flex' : 'none';
+          if (activeTab === 'orch') renderSidebarSceneTree();
+        }
+        document.querySelectorAll('[data-side-bible]').forEach(b => b.classList.toggle('active', b.dataset.sideBible === activeBibleSub));
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('appSidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+      }
+
+      function switchTab(tabId) {
+        activeTab = tabId;
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+        syncSidebarSubnav();
+        closeMobileSidebar();
+        if (tabId === 'bible') { renderProgressTab(); renderBibleTab(); }
+        if (tabId === 'orch') renderOrchTab();
+        if (tabId === 'linter') renderLinterTab(false);
+        renderHeader();
+      }
+
+      // Export Compiled Manuscript
+      function compileManuscript(format) {
+        const lines = [];
+        if (format === 'md') {
+          lines.push(`# ${state.meta.title}`);
+          if (state.meta.genre) lines.push(`> 장르: ${state.meta.genre} | 시점: ${state.meta.pov}`);
+          lines.push('');
+        } else {
+          lines.push(state.meta.title);
+          lines.push('='.repeat(Math.max(10, state.meta.title.length * 2)));
+          lines.push('');
+        }
+
+        let lastChap = '';
+        state.scenes.forEach(s => {
+          if (s.chapter && s.chapter !== lastChap) {
+            lines.push(format === 'md' ? `## ${s.chapter}` : `[${s.chapter}]`);
+            lines.push('');
+            lastChap = s.chapter;
+          }
+          lines.push(format === 'md' ? `### ${s.title}` : `— ${s.title} —`);
+          lines.push('');
+          lines.push((s.draft || '').trim() || '(초고 없음)');
+          lines.push('\n');
+        });
+        const safeName = (state.meta.title || 'manuscript').replace(/[\\/:*?"<>|]/g, '_');
+        downloadFile(`${safeName}.${format}`, lines.join('\n'), format === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8');
+        showToast(`${format.toUpperCase()} 원고 파일을 내려받았습니다.`);
+      }
+
+      function backupJson() {
+        const safeName = (state.meta.title || 'novel_project').replace(/[\\/:*?"<>|]/g, '_');
+        downloadFile(`${safeName}_backup.json`, JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
+        showToast('프로젝트 JSON 백업을 저장했습니다.');
+      }
+
+      // Bind Events
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Theme
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        // Header Actions
+        document.getElementById('btnBackupJson').addEventListener('click', backupJson);
+        document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('jsonFileInput').click());
+        document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (!data.meta || !Array.isArray(data.scenes)) throw new Error('형식 오류');
+              state = normalizeState(data);
+              activeSceneId = state.scenes[0] ? state.scenes[0].id : null;
+              linterSceneId = activeSceneId;
+              expandedSceneIds = new Set(activeSceneId ? [activeSceneId] : []);
+              saveState();
+              switchTab(activeTab);
+              showToast('프로젝트를 성공적으로 불러왔습니다.');
+            } catch (err) {
+              showToast('올바른 프로젝트 JSON 백업 파일이 아닙니다.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Orch events
+        document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+          copyText(document.getElementById('generatedPromptBox').value, `${activeStep}단계 프롬프트를 복사했습니다.`);
+        });
+        document.getElementById('btnCopyPromptBottom').addEventListener('click', () => {
+          copyText(document.getElementById('generatedPromptBox').value, '프롬프트를 복사했습니다.');
+        });
+        document.getElementById('btnGoLinterFromOrch').addEventListener('click', () => {
+          linterSceneId = activeSceneId;
+          switchTab('linter');
+        });
+        document.getElementById('btnSendToLinter').addEventListener('click', () => {
+          linterSceneId = activeSceneId;
+          switchTab('linter');
+        });
+        document.getElementById('orchPickleNotes').addEventListener('input', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) { s.pickleNote = e.target.value; saveState(); updateOrchPrompt(); renderSidebarSceneTree(); }
+        });
+        document.getElementById('orchDraftInput').addEventListener('input', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) {
+            s.draft = e.target.value;
+            saveState();
+            const a = analyzeProse(s.draft);
+            document.getElementById('orchDraftStats').textContent =
+              `${countChars(s.draft).toLocaleString()}자 (공백 제외 ${countChars(s.draft, true).toLocaleString()}자) · 문체 ${a.score}점`;
+            updateOrchPrompt();
+            renderHeader();
+            renderSidebarSceneTree();
+          }
+        });
+        document.getElementById('orchStatusQuick').addEventListener('change', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) {
+            s.status = e.target.value;
+            saveState();
+            const pill = document.getElementById('orchSceneStatusPill');
+            pill.textContent = s.status;
+            pill.className = 'status-pill ' + (STATUS_CLASS[s.status] || 'st-idea');
+            renderSidebarSceneTree();
+            renderTimeline();
+            showToast(`상태를 "${s.status}"(으)로 변경했습니다.`);
+          }
+        });
+        document.getElementById('btnSaveDraftAndLog').addEventListener('click', () => {
+          const s = getScene(activeSceneId);
+          if (!s) return;
+          const added = Math.max(0, countChars(s.draft || ''));
+          const todayKey = getTodayKey();
+          state.dailyLogs[todayKey] = Math.max(Number(state.dailyLogs[todayKey]) || 0, Math.min(added, (Number(state.dailyLogs[todayKey]) || 0) + 100));
+          saveState();
+          renderHeader();
+          showToast('초고와 오늘 집필 기록을 저장했습니다.');
+        });
+        document.getElementById('orchSummaryInput').addEventListener('input', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) {
+            s.summary = e.target.value;
+            saveState();
+            document.getElementById('summaryTokenHint').textContent = `요약 토큰: ${estimateTokens(s.summary)} tok`;
+            updateOrchPrompt();
+            renderSidebarSceneTree();
+            renderTimeline();
+          }
+        });
+        document.getElementById('btnSaveSummary').addEventListener('click', () => {
+          saveState();
+          showToast('3줄 압축 요약을 저장했습니다. 다음 씬 초고에 자동 반영됩니다.');
+        });
+
+        // Bible sub-tabs
+        document.querySelectorAll('.sub-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeBibleSub = btn.dataset.bible;
+            document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.bible-panel').forEach(p => {
+              p.style.display = p.id === 'bible-' + activeBibleSub ? 'block' : 'none';
+            });
+            syncSidebarSubnav();
+            if (activeBibleSub === 'goal') renderProgressTab();
+          });
+        });
+        document.querySelectorAll('[data-side-bible]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeBibleSub = btn.dataset.sideBible;
+            document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.dataset.bible === activeBibleSub));
+            document.querySelectorAll('.bible-panel').forEach(p => {
+              p.style.display = p.id === 'bible-' + activeBibleSub ? 'block' : 'none';
+            });
+            switchTab('bible');
+          });
+        });
+
+        document.getElementById('btnMobileMenu').addEventListener('click', () => {
+          document.getElementById('appSidebar').classList.add('open');
+          document.getElementById('sidebarOverlay').classList.add('open');
+        });
+        document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+
+        // Timeline toggle
+        const toggleTimeline = () => {
+          const el = document.getElementById('storyTimeline');
+          if (!el) return;
+          setTimelineOpen(el.classList.contains('collapsed'));
+        };
+        document.getElementById('timelineToggleBar').addEventListener('click', (e) => {
+          if (e.target.id === 'btnToggleTimeline') { toggleTimeline(); return; }
+          toggleTimeline();
+        });
+        document.getElementById('timelineToggleBar').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTimeline(); }
+        });
+        document.getElementById('btnQuickJumpOrch').addEventListener('click', () => switchTab('orch'));
+
+        // World bindings
+        const refreshCompactTok = () => {
+          state.world.compact = compileWorldCompact(state.world);
+          document.getElementById('worldCompactTok').textContent = `압축 요약 약 ${estimateTokens(state.world.compact)} tok · 빈 항목은 프롬프트에서 제외됩니다.`;
+        };
+        const worldBindings = [
+          ['metaTitle', v => { state.meta.title = v; }],
+          ['metaGenre', v => { state.meta.genre = v; }],
+          ['metaPov', v => { state.meta.pov = v; }],
+          ['povBoundary', v => { state.meta.povBoundary = v; }],
+          ['povDistance', v => { state.meta.povDistance = v; }],
+          ['povRule', v => { state.meta.povRule = v; }],
+          ['metaTheme', v => { state.meta.theme = v; }],
+          ['metaMotif', v => { state.meta.motif = v; }],
+          ['worldTime', v => { state.world.time = v; refreshCompactTok(); }],
+          ['worldSpace', v => { state.world.space = v; refreshCompactTok(); }],
+          ['worldRulesAir', v => { state.world.rulesAir = v; refreshCompactTok(); }],
+          ['worldConflict', v => { state.world.conflict = v; }],
+          ['worldStakes', v => { state.world.stakes = v; }],
+          ['worldFull', v => { state.world.full = v; }],
+          ['plotCrack', v => { state.plot = state.plot || {}; state.plot.crack = v; }],
+          ['plotChoice', v => { state.plot = state.plot || {}; state.plot.choice = v; }],
+          ['plotPoint', v => { state.plot = state.plot || {}; state.plot.pointOfNoReturn = v; }],
+          ['plotResidue', v => { state.plot = state.plot || {}; state.plot.residue = v; }],
+          ['styleRhythm', v => { state.world.styleRhythm = v; }],
+          ['styleSenses', v => { state.world.styleSenses = v; }]
+        ];
+        worldBindings.forEach(([id, setter]) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            setter(e.target.value);
+            saveState();
+            renderHeader();
+          });
+        });
+        document.getElementById('btnAddUnifiedBanned').addEventListener('click', () => {
+          const w = document.getElementById('unifiedBannedInput').value.trim();
+          const t = document.getElementById('unifiedBannedTipInput').value.trim();
+          if (!w) { showToast('추가할 금지 클리셰를 입력하세요.'); return; }
+          state.customBanned.push({ word: w, tip: t || '작품 금지 클리셰' });
+          document.getElementById('unifiedBannedInput').value = '';
+          document.getElementById('unifiedBannedTipInput').value = '';
+          saveState();
+          renderUnifiedBannedChips();
+          showToast(`"${w}"을(를) 금지 목록에 추가했습니다.`);
+        });
+        document.getElementById('btnSaveWorld').addEventListener('click', () => {
+          saveState();
+          showToast('세계관과 문체 규칙이 저장되었습니다.');
+        });
+
+        // Add Bible Entities
+        document.getElementById('btnAddChar').addEventListener('click', () => {
+          state.characters.push({ id: uid('c'), name: '새 캐릭터', role: '조연', want: '', need: '', flaw: '', conflictAxis: '', compact: '', full: '' });
+          saveState(); renderBibleTab(); renderHeader();
+        });
+        document.getElementById('btnAutoLayoutRel').addEventListener('click', () => {
+          autoLayoutRelNodes();
+          showToast('인물 관계도 배치를 자동 정렬했습니다.');
+        });
+        document.getElementById('btnAddRel').addEventListener('click', () => {
+          const from = document.getElementById('relFromSelect').value;
+          const to = document.getElementById('relToSelect').value;
+          const dir = document.getElementById('relDirSelect').value;
+          const label = document.getElementById('relLabelInput').value.trim();
+          if (!from || !to || from === to) { showToast('서로 다른 두 인물을 선택하세요.'); return; }
+          if (!label) { showToast('관계 라벨을 입력하세요. (예: 의심, 조력)'); return; }
+          state.relationships.push({ id: uid('r'), from, to, dir, label });
+          document.getElementById('relLabelInput').value = '';
+          saveState();
+          renderRelationshipGraph();
+          showToast('인물 관계를 추가했습니다.');
+        });
+        document.getElementById('btnAddForeshadow').addEventListener('click', () => {
+          state.foreshadowing.push({ id: uid('f'), title: '새 복선/떡밥', status: '심음', targetScene: '', note: '' });
+          saveState(); renderBibleTab(); renderHeader();
+        });
+        document.getElementById('btnAddScene').addEventListener('click', () => {
+          const nextIdx = state.scenes.length + 1;
+          state.scenes.push({
+            id: uid('s'),
+            chapter: '새 장',
+            title: `씬 ${nextIdx}`,
+            status: '아이디어',
+            beat: '',
+            summary: '',
+            activeChars: [],
+            pickleNote: '',
+            draft: ''
+          });
+          saveState(); renderBibleTab(); renderHeader();
+          showToast('새 씬을 추가했습니다.');
+        });
+
+        // Linter bindings
+        document.getElementById('linterSceneSelect').addEventListener('change', (e) => {
+          linterSceneId = e.target.value;
+          renderLinterTab(false);
+        });
+        document.getElementById('linterInput').addEventListener('input', runLiveLint);
+        document.getElementById('btnApplyLintTextToScene').addEventListener('click', () => {
+          const s = getScene(linterSceneId);
+          if (!s) return;
+          s.draft = document.getElementById('linterInput').value;
+          saveState();
+          renderHeader();
+          showToast(`"${s.title}" 원고에 현재 텍스트를 반영했습니다.`);
+        });
+        document.querySelectorAll('[data-lfilter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.lfilter;
+            lintFilters[k] = !lintFilters[k];
+            btn.classList.toggle('on', lintFilters[k]);
+            runLiveLint();
+          });
+        });
+        document.getElementById('btnAddCustomWord').addEventListener('click', () => {
+          const w = document.getElementById('customWordInput').value.trim();
+          const t = document.getElementById('customTipInput').value.trim();
+          if (!w) { showToast('추가할 금지어를 입력하세요.'); return; }
+          state.customBanned.push({ word: w, tip: t || '사용자 금지어 사전 항목입니다.' });
+          document.getElementById('customWordInput').value = '';
+          document.getElementById('customTipInput').value = '';
+          saveState();
+          renderLinterTab(true);
+          showToast(`금지어 "${w}"을(를) 추가했습니다.`);
+        });
+        document.getElementById('btnBuildSurgicalPrompt').addEventListener('click', () => {
+          runLiveLint();
+          showToast('감지된 문장만으로 교정 프롬프트를 갱신했습니다.');
+        });
+        document.getElementById('btnCopySurgicalPrompt').addEventListener('click', () => {
+          copyText(document.getElementById('surgicalPromptBox').value, '문체 교정 프롬프트를 복사했습니다.');
+        });
+
+        document.getElementById('targetCharsInput').addEventListener('change', (e) => {
+          state.meta.targetChars = Math.max(1000, Number(e.target.value) || 40000);
+          saveState(); renderHeader();
+          showToast(`설정 글자 수를 ${state.meta.targetChars.toLocaleString()}자로 변경했습니다.`);
+        });
+
+        document.getElementById('btnExportTxt').addEventListener('click', () => compileManuscript('txt'));
+        document.getElementById('btnExportMd').addEventListener('click', () => compileManuscript('md'));
+        document.getElementById('btnResetSample').addEventListener('click', () => {
+          openModal({
+            title: '샘플 프로젝트 다시 불러오기',
+            body: '현재 저장된 내용을 《잘 사는 방법》 샘플 프로젝트로 교체합니다. 필요하다면 먼저 JSON 백업을 저장해 두세요.',
+            actions: [
+              { label: '취소' },
+              {
+                label: '샘플 불러오기',
+                className: 'btn-primary',
+                onClick: () => {
+                  state = normalizeState(createSampleData());
+                  activeSceneId = state.scenes[0].id;
+                  linterSceneId = state.scenes[1].id;
+                  saveState();
+                  switchTab('orch');
+                  showToast('샘플 프로젝트를 다시 불러왔습니다.');
+                }
+              }
+            ]
+          });
+        });
+        document.getElementById('btnNewBlankProject').addEventListener('click', () => {
+          openModal({
+            title: '빈 프로젝트로 새로 시작',
+            body: '샘플 데이터와 기존 내용을 비우고 빈 소설 프로젝트로 시작합니다. 필요하다면 먼저 JSON 백업을 내려받으세요.',
+            actions: [
+              { label: '취소' },
+              {
+                label: '빈 프로젝트 시작',
+                className: 'btn-danger',
+                onClick: () => {
+                  state = normalizeState(createBlankData());
+                  activeSceneId = state.scenes[0].id;
+                  linterSceneId = state.scenes[0].id;
+                  saveState();
+                  switchTab('bible');
+                  showToast('빈 프로젝트가 생성되었습니다.');
+                }
+              }
+            ]
+          });
+        });
+
+        // User Guide modal
+        const guideBackdrop = document.getElementById('guideModalBackdrop');
+        const closeGuide = () => guideBackdrop.classList.remove('open');
+        document.getElementById('btnOpenGuide').addEventListener('click', () => {
+          guideBackdrop.classList.add('open');
+        });
+        document.getElementById('btnCloseGuide').addEventListener('click', closeGuide);
+        document.getElementById('btnCloseGuideX').addEventListener('click', closeGuide);
+        document.getElementById('btnGuideJumpLinter').addEventListener('click', () => {
+          const s2 = state.scenes.find(s => s.id === 's3') || state.scenes[2] || state.scenes[0];
+          if (s2) linterSceneId = s2.id;
+          closeGuide();
+          switchTab('linter');
+        });
+        guideBackdrop.addEventListener('click', (e) => {
+          if (e.target.id === 'guideModalBackdrop') closeGuide();
+        });
+
+        // Close modal on backdrop click
+        document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'modalBackdrop') closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeGuide();
+            closeModal();
+          }
+        });
+      }
+
+      // Init
+      initTheme();
+      bindEvents();
+      let tlOpen = true;
+      try { const savedTl = localStorage.getItem(TIMELINE_KEY); if (savedTl === '0') tlOpen = false; } catch (e) {}
+      setTimelineOpen(tlOpen);
+      renderHeader();
+      syncSidebarSubnav();
+      renderProgressTab();
+      renderBibleTab();
+    })();
+  </script>
+</body>
+</html>
