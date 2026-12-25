@@ -1556,19 +1556,28 @@
 
       <!-- 1. 인물 (+ 인물 관계도) -->
       <div id="bible-chars" class="bible-panel">
+        <div class="flex-between mb-3">
+          <div class="muted">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
+          <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
+        </div>
+        <div class="grid-2 mb-4" id="charList"></div>
+
         <div class="card mb-3" id="relGraphCard" style="display:none;">
           <div class="card-header">
             <div>
               <div class="card-title">인물 관계도</div>
               <div class="card-sub">노드를 드래그해 자유롭게 배치할 수 있습니다. 2인 이상일 때 자동 표시되며 1단계(기획) 프롬프트에도 반영됩니다.</div>
             </div>
-            <button class="btn btn-sm" id="btnAutoLayoutRel">자동 정렬</button>
+            <button class="btn btn-sm" id="btnAutoLayoutRel">새로고침</button>
           </div>
           <div class="rel-graph-wrap">
             <svg class="rel-graph-svg" id="relGraphSvg" viewBox="0 0 720 300" preserveAspectRatio="xMidYMid meet">
               <defs>
-                <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)"></path>
+                </marker>
+                <marker id="relArrowStart" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 10 1 L 0 5 L 10 9 z" fill="var(--border-strong)"></path>
                 </marker>
               </defs>
               <g id="relEdgesLayer"></g>
@@ -1577,22 +1586,13 @@
           </div>
           <div class="flex-row mt-3">
             <select class="select" id="relFromSelect" style="width:auto;min-width:110px;"></select>
-            <select class="select" id="relDirSelect" style="width:auto;">
-              <option value="both">↔ 양방향</option>
-              <option value="to">→ 방향</option>
-            </select>
+            <button type="button" class="btn btn-sm" id="relDirToggle" data-dir="both" title="클릭하여 단방향/양방향 전환">↔ 양방향</button>
             <select class="select" id="relToSelect" style="width:auto;min-width:110px;"></select>
             <input class="input" id="relLabelInput" placeholder="관계 라벨 (예: 의심, 조력, 스승/제자)" style="flex:1;min-width:160px;" />
             <button class="btn btn-primary btn-sm" id="btnAddRel">관계 추가</button>
           </div>
           <div class="rel-list" id="relList"></div>
         </div>
-
-        <div class="flex-between mb-3">
-          <div class="muted">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
-          <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
-        </div>
-        <div class="grid-2" id="charList"></div>
       </div>
 
       <!-- 2. 사건 · 플롯 (전체 4단계 뼈대 + 갈등/왜 싸우는가 + 복선·떡밥 + 챕터·씬 아웃라인) -->
@@ -3329,10 +3329,12 @@
           const my = (p1.y + p2.y) / 2;
           const txt = r.label || '관계';
           const pillW = Math.max(48, txt.length * 11 + 14);
-          const markerEnd = r.dir === 'to' ? 'marker-end="url(#relArrowEnd)"' : '';
+          const markerAttrs = r.dir === 'both'
+            ? 'marker-start="url(#relArrowStart)" marker-end="url(#relArrowEnd)"'
+            : 'marker-end="url(#relArrowEnd)"';
           return `
             <g>
-              <line class="rel-edge-line" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" ${markerEnd}></line>
+              <line class="rel-edge-line" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" ${markerAttrs}></line>
               <rect class="rel-edge-label-bg" x="${mx - pillW / 2}" y="${my - 11}" width="${pillW}" height="22" rx="11"></rect>
               <text class="rel-edge-label-txt" x="${mx}" y="${my + 4}" text-anchor="middle">${escapeHtml(txt)}</text>
             </g>
@@ -3446,27 +3448,23 @@
                 <div style="flex:1;">
                   <div class="grid-2" style="gap:8px;">
                     <input class="input" data-field="name" value="${escapeHtml(c.name)}" placeholder="이름" style="font-weight:700;" />
-                    <input class="input" data-field="role" value="${escapeHtml(c.role)}" placeholder="역할" />
+                    <input class="input" data-field="role" value="${escapeHtml(c.role)}" placeholder="역할 및 배역" />
                   </div>
                 </div>
                 <button class="btn btn-danger btn-sm" data-del-char="${c.id}">삭제</button>
               </div>
-              <div class="grid-2" style="gap:8px;">
-                <div>
-                  <label class="field-label">표면적 욕망 (Want)</label>
-                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="겉으로 이루고 싶은 목표" />
+              <div class="flex-col" style="gap:8px;">
+                <div class="flex-row" style="gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="근원적 결핍 (Need)" style="flex:1;min-width:130px;" />
+                  <span class="muted" style="white-space:nowrap;">으로 인해</span>
+                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="표면적 욕망 (Want)" style="flex:1;min-width:130px;" />
+                  <span class="muted" style="white-space:nowrap;">을 원한다.</span>
                 </div>
-                <div>
-                  <label class="field-label">근원적 결핍 (Need)</label>
-                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="내면의 진짜 필요·결핍" />
-                </div>
-                <div>
-                  <label class="field-label">약점과 모순</label>
-                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="말투·버릇·모순적 선택" />
-                </div>
-                <div>
-                  <label class="field-label">대립축</label>
-                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="부딪히는 인물·가치" />
+                <div class="flex-row" style="gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="약점과 모순" style="flex:1;min-width:130px;" />
+                  <span class="muted" style="white-space:nowrap;">때문에</span>
+                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="대립축 (부딪히는 인물·가치)" style="flex:1;min-width:130px;" />
+                  <span class="muted" style="white-space:nowrap;">와 대립한다.</span>
                 </div>
               </div>
               <div>
@@ -4087,12 +4085,19 @@
         });
         document.getElementById('btnAutoLayoutRel').addEventListener('click', () => {
           autoLayoutRelNodes();
-          showToast('인물 관계도 배치를 자동 정렬했습니다.');
+          renderRelationshipGraph();
+          showToast('인물 관계도를 새로고침했습니다.');
+        });
+        document.getElementById('relDirToggle').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          const next = btn.dataset.dir === 'both' ? 'to' : 'both';
+          btn.dataset.dir = next;
+          btn.textContent = next === 'both' ? '↔ 양방향' : '→ 일방향';
         });
         document.getElementById('btnAddRel').addEventListener('click', () => {
           const from = document.getElementById('relFromSelect').value;
           const to = document.getElementById('relToSelect').value;
-          const dir = document.getElementById('relDirSelect').value;
+          const dir = document.getElementById('relDirToggle').dataset.dir || 'both';
           const label = document.getElementById('relLabelInput').value.trim();
           if (!from || !to || from === to) { showToast('서로 다른 두 인물을 선택하세요.'); return; }
           if (!label) { showToast('관계 라벨을 입력하세요. (예: 의심, 조력)'); return; }
