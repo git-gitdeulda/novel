@@ -3330,9 +3330,12 @@
           const dx = p2.x - p1.x;
           const dy = p2.y - p1.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const pad = Math.min(52, dist * 0.35);
           const ux = dx / dist;
           const uy = dy / dist;
+          const rx = 58;
+          const ry = 27;
+          const edgeOffset = 1 / Math.hypot(ux / rx, uy / ry);
+          const pad = Math.min(edgeOffset + 4, dist * 0.42);
           const x1 = p1.x + ux * pad;
           const y1 = p1.y + uy * pad;
           const x2 = p2.x - ux * pad;
