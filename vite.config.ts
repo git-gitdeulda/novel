@@ -8,8 +8,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: '서사 워크벤치 — Gemini × 피클',
-        short_name: '서사 워크벤치',
+        name: 'NOVEL',
+        short_name: 'NOVEL',
         description: '소설 완고 오케스트레이터',
         theme_color: '#171513',
         background_color: '#f8f5ef',
