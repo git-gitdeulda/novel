@@ -1,0 +1,62 @@
+/* Phase 1: Shell, sidebar, timeline, and sync bar layout helpers */
+.nw-sync-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--nw-border, #e2e8f0);
+  background: var(--nw-surface, #ffffff);
+  color: var(--nw-text, #0f172a);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.nw-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+
+.nw-sync-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--nw-text-muted, #64748b);
+}
+
+.nw-sync-dot[data-state="synced"] {
+  background: var(--nw-success, #16a34a);
+}
+
+.nw-sync-dot[data-state="syncing"] {
+  background: var(--nw-warning, #d97706);
+}
+
+.nw-sync-dot[data-state="conflict"],
+.nw-sync-dot[data-state="error"] {
+  background: var(--nw-danger, #dc2626);
+}
+
+.nw-sync-btn {
+  cursor: pointer;
+  border: 1px solid var(--nw-border, #e2e8f0);
+  background: var(--nw-surface-muted, #f1f5f9);
+  color: var(--nw-text, #0f172a);
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.nw-sync-btn:hover {
+  border-color: var(--nw-accent, #4f46e5);
+}
+
+@media (max-width: 768px) {
+  .nw-sync-bar {
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+  }
+}

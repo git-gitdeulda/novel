@@ -1395,6 +1395,8 @@
       border-radius: var(--radius-sm);
     }
   </style>
+  <link rel="stylesheet" href="./src/styles/tokens.css" />
+  <link rel="stylesheet" href="./src/styles/layout.css" />
 </head>
 <body>
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -4278,6 +4280,13 @@
       renderProgressTab();
       renderBibleTab();
     })();
+  </script>
+  <script type="module">
+    import { mountSyncBar } from './src/ui/syncBar.ts';
+    const host = document.querySelector('.topbar-actions, .sidebar-footer, header') || document.body;
+    if (host) {
+      window.__nwSyncBar = mountSyncBar(host);
+    }
   </script>
 </body>
 </html>

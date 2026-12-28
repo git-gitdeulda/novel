@@ -1,0 +1,243 @@
+import { getDriveAuthState } from '../auth/driveAuth';
+import type { PlotState } from '../state/plotStore';
+
+const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
+const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
+const DEFAULT_FILENAME = 'novel-workbench.json';
+const SYNC_META_KEY = 'novel_sync_meta';
+const DEBOUNCE_MS = 1500;
+
+export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'expired';
+
+export interface DriveFileMeta {
+  id: string;
+  name: string;
+  modifiedTime?: string;
+}
+
+interface SyncMeta {
+  fileId: string | null;
+  lastSyncedModifiedTime: string | null;
+}
+
+let debounceTimer: number | null = null;
+let activeAbortController: AbortController | null = null;
+
+function readSyncMeta(): SyncMeta {
+  try {
+    const raw = localStorage.getItem(SYNC_META_KEY);
+    if (!raw) return { fileId: null, lastSyncedModifiedTime: null };
+    const parsed = JSON.parse(raw) as Partial<SyncMeta>;
+    return {
+      fileId: typeof parsed.fileId === 'string' ? parsed.fileId : null,
+      lastSyncedModifiedTime:
+        typeof parsed.lastSyncedModifiedTime === 'string' ? parsed.lastSyncedModifiedTime : null,
+    };
+  } catch {
+    return { fileId: null, lastSyncedModifiedTime: null };
+  }
+}
+
+function writeSyncMeta(meta: SyncMeta): void {
+  try {
+    localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function authHeaders(): HeadersInit {
+  const { accessToken } = getDriveAuthState();
+  if (!accessToken) throw new Error('Not authenticated with Google Drive.');
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
+function isNetworkError(err: unknown): boolean {
+  return !navigator.onLine || err instanceof TypeError;
+}
+
+export function cancelPendingDriveSync(): void {
+  if (debounceTimer !== null) {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  if (activeAbortController) {
+    activeAbortController.abort();
+    activeAbortController = null;
+  }
+}
+
+export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promise<DriveFileMeta> {
+  const meta = readSyncMeta();
+
+  if (meta.fileId) {
+    const directRes = await fetch(`${DRIVE_API}/${meta.fileId}?fields=id,name,modifiedTime,trashed`, {
+      headers: authHeaders(),
+    });
+    if (directRes.ok) {
+      const file = (await directRes.json()) as DriveFileMeta & { trashed?: boolean };
+      if (!file.trashed) {
+        return file;
+      }
+    }
+    if (directRes.status !== 404 && directRes.ok === false) {
+      throw new Error(`Drive lookup failed: ${directRes.status}`);
+    }
+  }
+
+  const query = encodeURIComponent(`name='${filename}' and trashed=false`);
+  const listRes = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name,modifiedTime)&spaces=drive`, {
+    headers: authHeaders(),
+  });
+  if (!listRes.ok) throw new Error(`Drive list failed: ${listRes.status}`);
+
+  const listJson = (await listRes.json()) as { files?: DriveFileMeta[] };
+  if (listJson.files && listJson.files.length > 0) {
+    const file = listJson.files[0];
+    writeSyncMeta({ fileId: file.id, lastSyncedModifiedTime: meta.lastSyncedModifiedTime });
+    return file;
+  }
+
+  const createRes = await fetch(`${DRIVE_API}?fields=id,name,modifiedTime`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: filename, mimeType: 'application/json' }),
+  });
+  if (!createRes.ok) throw new Error(`Drive create failed: ${createRes.status}`);
+
+  const created = (await createRes.json()) as DriveFileMeta;
+  writeSyncMeta({ fileId: created.id, lastSyncedModifiedTime: created.modifiedTime ?? null });
+  return created;
+}
+
+export async function loadDriveJson(fileId?: string): Promise<{ data: PlotState | null; modifiedTime: string | null }> {
+  const file = fileId ? { id: fileId } : await findOrCreateDriveFile();
+  const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
+    headers: authHeaders(),
+  });
+  if (!metaRes.ok) throw new Error(`Drive metadata failed: ${metaRes.status}`);
+  const remoteMeta = (await metaRes.json()) as DriveFileMeta;
+
+  const contentRes = await fetch(`${DRIVE_API}/${file.id}?alt=media`, {
+    headers: authHeaders(),
+  });
+  if (!contentRes.ok) throw new Error(`Drive download failed: ${contentRes.status}`);
+
+  const text = await contentRes.text();
+  const modifiedTime = remoteMeta.modifiedTime ?? null;
+  writeSyncMeta({ fileId: file.id, lastSyncedModifiedTime: modifiedTime });
+
+  if (!text.trim()) return { data: null, modifiedTime };
+  return { data: JSON.parse(text) as PlotState, modifiedTime };
+}
+
+export async function initialConnectSync(
+  localState: PlotState | null,
+  applyRemote: (data: PlotState) => void,
+): Promise<SyncStatus> {
+  const isLocalEmpty = !localState || Object.keys(localState).length === 0;
+  const { data: remoteData } = await loadDriveJson();
+
+  if (isLocalEmpty && remoteData && Object.keys(remoteData).length > 0) {
+    applyRemote(remoteData);
+    return 'synced';
+  }
+  if ((!remoteData || Object.keys(remoteData).length === 0) && !isLocalEmpty) {
+    const res = await saveDriveJsonNow(localState, { force: true });
+    return res.status;
+  }
+  return 'synced';
+}
+
+export async function saveDriveJsonNow(
+  state: PlotState,
+  options: { force?: boolean } = {},
+): Promise<{ status: SyncStatus; modifiedTime: string | null }> {
+  const file = await findOrCreateDriveFile();
+  const meta = readSyncMeta();
+
+  if (!options.force) {
+    const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
+      headers: authHeaders(),
+    });
+    if (!metaRes.ok) throw new Error(`Drive conflict check failed: ${metaRes.status}`);
+    const remoteMeta = (await metaRes.json()) as DriveFileMeta;
+
+    if (
+      meta.lastSyncedModifiedTime &&
+      remoteMeta.modifiedTime &&
+      remoteMeta.modifiedTime !== meta.lastSyncedModifiedTime
+    ) {
+      return { status: 'conflict', modifiedTime: remoteMeta.modifiedTime };
+    }
+  }
+
+  activeAbortController = new AbortController();
+  const uploadRes = await fetch(`${DRIVE_UPLOAD_API}/${file.id}?uploadType=media&fields=id,modifiedTime`, {
+    method: 'PATCH',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+    signal: activeAbortController.signal,
+  });
+  activeAbortController = null;
+
+  if (!uploadRes.ok) throw new Error(`Drive upload failed: ${uploadRes.status}`);
+
+  const updated = (await uploadRes.json()) as DriveFileMeta;
+  const modifiedTime = updated.modifiedTime ?? null;
+  writeSyncMeta({ fileId: file.id, lastSyncedModifiedTime: modifiedTime });
+  return { status: 'synced', modifiedTime };
+}
+
+export async function resolveConflictUseRemote(): Promise<PlotState | null> {
+  const { data } = await loadDriveJson();
+  return data;
+}
+
+export async function resolveConflictOverwriteRemote(state: PlotState): Promise<SyncStatus> {
+  const res = await saveDriveJsonNow(state, { force: true });
+  return res.status;
+}
+
+export async function resolveConflictSaveCopyAndLoadRemote(state: PlotState): Promise<PlotState | null> {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const copyName = `novel-workbench-conflict-${stamp}.json`;
+
+  const createRes = await fetch(`${DRIVE_API}?fields=id`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: copyName, mimeType: 'application/json' }),
+  });
+  if (!createRes.ok) throw new Error(`Drive conflict copy create failed: ${createRes.status}`);
+  const copyFile = (await createRes.json()) as { id: string };
+
+  const uploadRes = await fetch(`${DRIVE_UPLOAD_API}/${copyFile.id}?uploadType=media`, {
+    method: 'PATCH',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+  if (!uploadRes.ok) throw new Error(`Drive conflict copy upload failed: ${uploadRes.status}`);
+
+  return resolveConflictUseRemote();
+}
+
+export function scheduleDriveSave(
+  getState: () => PlotState,
+  onStatus?: (status: SyncStatus) => void,
+): void {
+  cancelPendingDriveSync();
+  onStatus?.('syncing');
+
+  debounceTimer = window.setTimeout(async () => {
+    debounceTimer = null;
+    try {
+      const result = await saveDriveJsonNow(getState());
+      onStatus?.(result.status);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      onStatus?.(isNetworkError(err) ? 'offline' : 'expired');
+    }
+  }, DEBOUNCE_MS);
+}
