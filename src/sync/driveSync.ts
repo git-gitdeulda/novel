@@ -77,6 +77,30 @@ export function getSyncFilename(state?: PlotState | null): string {
   return safe ? `${safe}.json` : DEFAULT_FILENAME;
 }
 
+const SYNC_FOLDER_NAME = 'GITDEULDA_NOVEL';
+
+export async function findOrCreateDriveFolder(folderName = SYNC_FOLDER_NAME): Promise<string> {
+  const query = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const listRes = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
+    headers: authHeaders(),
+  });
+  if (!listRes.ok) throw new Error(`Drive folder list failed: ${listRes.status}`);
+
+  const listJson = (await listRes.json()) as { files?: Array<{ id: string; name: string }> };
+  if (listJson.files && listJson.files.length > 0) {
+    return listJson.files[0].id;
+  }
+
+  const createRes = await fetch(`${DRIVE_API}?fields=id,name`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  if (!createRes.ok) throw new Error(`Drive folder create failed: ${createRes.status}`);
+  const created = (await createRes.json()) as { id: string };
+  return created.id;
+}
+
 export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promise<DriveFileMeta> {
   const meta = readSyncMeta();
 
@@ -105,7 +129,8 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
     }
   }
 
-  const query = encodeURIComponent(`name='${filename}' and trashed=false`);
+  const folderId = await findOrCreateDriveFolder();
+  const query = encodeURIComponent(`name='${filename}' and '${folderId}' in parents and trashed=false`);
   const listRes = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name,modifiedTime)&spaces=drive`, {
     headers: authHeaders(),
   });
@@ -121,7 +146,7 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
   const createRes = await fetch(`${DRIVE_API}?fields=id,name,modifiedTime`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: filename, mimeType: 'application/json' }),
+    body: JSON.stringify({ name: filename, mimeType: 'application/json', parents: [folderId] }),
   });
   if (!createRes.ok) throw new Error(`Drive create failed: ${createRes.status}`);
 

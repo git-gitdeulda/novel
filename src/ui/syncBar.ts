@@ -44,7 +44,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
   text.textContent = STATUS_LABELS.local;
 
   let currentPath = 'novel-workbench.json';
-  badge.title = `동기화 경로: Google Drive / ${currentPath}`;
+  badge.title = `동기화 경로: 내 드라이브 / GITDEULDA_NOVEL / ${currentPath}`;
   badge.append(dot, text);
 
   const button = document.createElement('button');
@@ -53,7 +53,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
 
   const setPath = (filename: string) => {
     currentPath = filename;
-    badge.title = `동기화 경로: Google Drive / ${currentPath}`;
+    badge.title = `동기화 경로: 내 드라이브 / GITDEULDA_NOVEL / ${currentPath}`;
   };
 
   const setStatus = (status: SyncStatus, label?: string) => {
