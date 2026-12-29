@@ -1855,6 +1855,46 @@
 
         <!-- Right: Paste-back & Scene Quick Storage -->
         <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" id="planStepCard" style="display:none;">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">
+                  1단계 기획 결과 · 비트/목표 입력
+                  <span class="tool-badge tool-gemini">2단계 전달용</span>
+                </div>
+                <div class="card-sub">Gemini가 제안한 핵심 사건, 감정 변화, 시작 이미지·엔딩 훅을 붙여넣으면 2단계 플롯 점검 프롬프트에 바로 반영됩니다.</div>
+              </div>
+            </div>
+            <textarea class="textarea" id="orchPlanBeatInput" rows="13" placeholder="예:&#10;1. 핵심 사건: ...&#10;2. 인물 감정 변화: ...&#10;3. 시작 이미지 / 엔딩 훅: ..."></textarea>
+            <div class="flex-between mt-2">
+              <span class="field-hint" id="planBeatHint">0자 · 0 tok</span>
+              <div class="flex-row">
+                <button class="btn btn-sm" id="btnSavePlanBeat">저장</button>
+                <button class="btn btn-sm btn-gemini" id="btnSendPlanToPlot">저장 &amp; 2단계 플롯 점검으로 넘기기 →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="plotStepCard" style="display:none;">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">
+                  2단계 플롯 점검 결과 · 씬 상황 보완
+                  <span class="tool-badge tool-gemini">3단계 전달용</span>
+                </div>
+                <div class="card-sub">Gemini가 점검한 인과관계·개연성, 갈등 비트, 복선 지점을 반영해 씬 상황을 다듬으세요. 3단계 자료/구어체 체크에 바로 전달됩니다.</div>
+              </div>
+            </div>
+            <textarea class="textarea" id="orchPlotBeatInput" rows="13" placeholder="예:&#10;1. 개연성 점검: ...&#10;2. 갈등 비트 / 복선 회수 지점: ..."></textarea>
+            <div class="flex-between mt-2">
+              <span class="field-hint" id="plotBeatHint">0자 · 0 tok</span>
+              <div class="flex-row">
+                <button class="btn btn-sm" id="btnSavePlotBeat">저장</button>
+                <button class="btn btn-sm btn-gemini" id="btnSendPlotToPickle">저장 &amp; 3단계 자료/구어체 체크로 넘기기 →</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card" id="pickleNoteCard">
             <div class="card-header" style="margin-bottom:8px;">
               <div>
@@ -1868,7 +1908,7 @@
             <textarea class="textarea" id="orchPickleNotes" rows="3" placeholder="예: 1990년대 활판 인쇄소 냄새(등유+송진), 인쇄공들이 쓰는 구어 표현 메모…"></textarea>
           </div>
 
-          <div class="card">
+          <div class="card" id="orchDraftCard">
             <div class="card-header" style="margin-bottom:8px;">
               <div>
                 <div class="card-title">현재 씬 원고 붙여넣기 / 편집</div>
@@ -1886,7 +1926,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="orchSummaryCard">
             <div class="card-header" style="margin-bottom:8px;">
               <div>
                 <div class="card-title">회차 마감 · 3줄 압축 요약 저장</div>
@@ -3164,6 +3204,10 @@
           pill.textContent = scene.status;
           pill.className = 'status-pill ' + (STATUS_CLASS[scene.status] || 'st-idea');
           document.getElementById('orchPickleNotes').value = scene.pickleNote || '';
+          document.getElementById('orchPlanBeatInput').value = scene.beat || '';
+          document.getElementById('planBeatHint').textContent = `${(scene.beat || '').length.toLocaleString()}자 · ${estimateTokens(scene.beat || '')} tok`;
+          document.getElementById('orchPlotBeatInput').value = scene.beat || '';
+          document.getElementById('plotBeatHint').textContent = `${(scene.beat || '').length.toLocaleString()}자 · ${estimateTokens(scene.beat || '')} tok`;
           document.getElementById('orchDraftInput').value = scene.draft || '';
           document.getElementById('orchSummaryInput').value = scene.summary || '';
           document.getElementById('summaryTokenHint').textContent = `요약 토큰: ${estimateTokens(scene.summary || '')} tok`;
@@ -3203,6 +3247,17 @@
         const copyBtn = document.getElementById('btnCopyPrompt');
         copyBtn.className = 'btn ' + (stepMeta.tool === 'pickle' ? 'btn-pickle' : 'btn-gemini');
         document.getElementById('btnGoLinterFromOrch').style.display = activeStep === 5 ? 'inline-flex' : 'none';
+
+        const isStep1 = activeStep === 1;
+        const isStep2 = activeStep === 2;
+        const isStep3 = activeStep === 3;
+        const isStep4Or5 = activeStep === 4 || activeStep === 5;
+        const isStep6 = activeStep === 6;
+        document.getElementById('planStepCard').style.display = isStep1 ? '' : 'none';
+        document.getElementById('plotStepCard').style.display = isStep2 ? '' : 'none';
+        document.getElementById('pickleNoteCard').style.display = isStep3 ? '' : 'none';
+        document.getElementById('orchDraftCard').style.display = (isStep4Or5 || isStep6) ? '' : 'none';
+        document.getElementById('orchSummaryCard').style.display = isStep6 ? '' : 'none';
 
         // Options toggles
         const optsEl = document.getElementById('promptOptionsArea');
@@ -3952,6 +4007,52 @@
         document.getElementById('btnSendToLinter').addEventListener('click', () => {
           linterSceneId = activeSceneId;
           switchTab('linter');
+        });
+        document.getElementById('orchPlanBeatInput').addEventListener('input', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) {
+            s.beat = e.target.value;
+            saveState();
+            document.getElementById('planBeatHint').textContent = `${s.beat.length.toLocaleString()}자 · ${estimateTokens(s.beat)} tok`;
+            updateOrchPrompt();
+            renderSidebarSceneTree();
+          }
+        });
+        document.getElementById('btnSavePlanBeat').addEventListener('click', () => {
+          saveState();
+          renderTimeline();
+          showToast('1단계 기획 내용을 저장했습니다.');
+        });
+        document.getElementById('btnSendPlanToPlot').addEventListener('click', () => {
+          saveState();
+          renderTimeline();
+          activeStep = 2;
+          syncSidebarSubnav();
+          renderOrchTab();
+          showToast('기획 내용을 반영해 2단계 플롯 점검으로 이동했습니다.');
+        });
+        document.getElementById('orchPlotBeatInput').addEventListener('input', (e) => {
+          const s = getScene(activeSceneId);
+          if (s) {
+            s.beat = e.target.value;
+            saveState();
+            document.getElementById('plotBeatHint').textContent = `${s.beat.length.toLocaleString()}자 · ${estimateTokens(s.beat)} tok`;
+            updateOrchPrompt();
+            renderSidebarSceneTree();
+          }
+        });
+        document.getElementById('btnSavePlotBeat').addEventListener('click', () => {
+          saveState();
+          renderTimeline();
+          showToast('2단계 플롯 점검 내용을 저장했습니다.');
+        });
+        document.getElementById('btnSendPlotToPickle').addEventListener('click', () => {
+          saveState();
+          renderTimeline();
+          activeStep = 3;
+          syncSidebarSubnav();
+          renderOrchTab();
+          showToast('플롯 점검 내용을 반영해 3단계 자료/구어체 체크로 이동했습니다.');
         });
         document.getElementById('orchPickleNotes').addEventListener('input', (e) => {
           const s = getScene(activeSceneId);
