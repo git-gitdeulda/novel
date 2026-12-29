@@ -1513,7 +1513,7 @@
             </button>
             <div style="min-width:0;">
               <div class="brand-title">
-                <span id="headerProjectTitle">잘 사는 방법</span>
+                <span id="headerProjectTitle" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;">잘 사는 방법</span>
                 <span id="sampleBadge" class="sample-pill">샘플 데이터</span>
               </div>
               <div class="brand-sub">
@@ -2617,6 +2617,9 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) { /* ignore storage errors */ }
+        if (typeof window.__nwScheduleDriveSync === 'function') {
+          window.__nwScheduleDriveSync();
+        }
       }
 
       function applyTheme(theme) {
@@ -4281,13 +4284,76 @@
       syncSidebarSubnav();
       renderProgressTab();
       renderBibleTab();
+
+      // Inline project title rename
+      (function initInlineProjectTitleEdit() {
+        const titleEl = document.getElementById('headerProjectTitle');
+        if (!titleEl) return;
+        titleEl.addEventListener('click', () => {
+          if (titleEl.querySelector('input')) return;
+          const current = (state.meta && state.meta.title) ? state.meta.title : '무제 프로젝트';
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = current;
+          input.style.cssText = 'font:inherit;color:inherit;background:var(--surface, #fff);border:1px solid var(--accent, #4f46e5);border-radius:4px;padding:1px 6px;width:200px;max-width:50vw;outline:none;';
+          let committed = false;
+          const commit = () => {
+            if (committed) return;
+            committed = true;
+            const nextTitle = input.value.trim() || '무제 프로젝트';
+            if (!state.meta) state.meta = {};
+            state.meta.title = nextTitle;
+            saveState();
+            renderHeader();
+          };
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(); }
+            if (e.key === 'Escape') { committed = true; renderHeader(); }
+          });
+          input.addEventListener('blur', commit);
+          titleEl.textContent = '';
+          titleEl.appendChild(input);
+          input.focus();
+          input.select();
+        });
+      })();
     })();
   </script>
   <script type="module">
     import { mountSyncBar } from './src/ui/syncBar.ts';
+    import { scheduleDriveSave, getSyncFilename, initialConnectSync } from './src/sync/driveSync.ts';
+    import { isDriveAuthenticated, subscribeDriveAuth } from './src/auth/driveAuth.ts';
+    import { readPlotState, writePlotState } from './src/state/plotStore.ts';
+
     const host = document.querySelector('.topbar-actions, .sidebar-footer, header') || document.body;
     if (host) {
-      window.__nwSyncBar = mountSyncBar(host);
+      const bar = mountSyncBar(host);
+      window.__nwSyncBar = bar;
+      bar.setPath(getSyncFilename(readPlotState()));
+
+      window.__nwScheduleDriveSync = () => {
+        const current = readPlotState();
+        bar.setPath(getSyncFilename(current));
+        if (isDriveAuthenticated()) {
+          scheduleDriveSave(() => readPlotState() || {}, (status) => bar.setStatus(status));
+        }
+      };
+
+      let didInitialSync = false;
+      subscribeDriveAuth((authState) => {
+        if (authState.accessToken && !didInitialSync) {
+          didInitialSync = true;
+          bar.setStatus('syncing');
+          initialConnectSync(readPlotState(), (remoteData) => {
+            writePlotState(remoteData);
+            window.location.reload();
+          })
+            .then((status) => bar.setStatus(status))
+            .catch(() => bar.setStatus('expired'));
+        } else if (!authState.accessToken) {
+          didInitialSync = false;
+        }
+      });
     }
   </script>
 </body>

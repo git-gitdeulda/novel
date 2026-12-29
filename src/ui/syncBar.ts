@@ -9,6 +9,7 @@ import type { SyncStatus } from '../sync/driveSync';
 
 export interface SyncBarController {
   setStatus: (status: SyncStatus, label?: string) => void;
+  setPath: (filename: string) => void;
   destroy: () => void;
 }
 
@@ -35,17 +36,25 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
   badge.className = 'nw-sync-badge';
 
   const dot = document.createElement('span');
-  dot.className = 'nw-sync-dot';
+  dot.className = 'nw-sync-icon';
   dot.dataset.state = 'local';
+  dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
 
   const text = document.createElement('span');
   text.textContent = STATUS_LABELS.local;
 
+  let currentPath = 'novel-workbench.json';
+  badge.title = `동기화 경로: Google Drive / ${currentPath}`;
   badge.append(dot, text);
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'nw-sync-btn';
+
+  const setPath = (filename: string) => {
+    currentPath = filename;
+    badge.title = `동기화 경로: Google Drive / ${currentPath}`;
+  };
 
   const setStatus = (status: SyncStatus, label?: string) => {
     dot.dataset.state = status;
@@ -96,6 +105,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
 
   return {
     setStatus,
+    setPath,
     destroy: () => {
       unsubscribe();
       bar.remove();

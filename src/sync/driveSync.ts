@@ -67,6 +67,16 @@ export function cancelPendingDriveSync(): void {
   }
 }
 
+export function getSyncFilename(state?: PlotState | null): string {
+  const meta = state && typeof state.meta === 'object' && state.meta !== null
+    ? (state.meta as Record<string, unknown>)
+    : null;
+  const rawTitle = typeof meta?.title === 'string' ? meta.title.trim() : '';
+  if (!rawTitle) return DEFAULT_FILENAME;
+  const safe = rawTitle.replace(/[\\/:*?"<>|]/g, '_').trim();
+  return safe ? `${safe}.json` : DEFAULT_FILENAME;
+}
+
 export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promise<DriveFileMeta> {
   const meta = readSyncMeta();
 
@@ -77,6 +87,16 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
     if (directRes.ok) {
       const file = (await directRes.json()) as DriveFileMeta & { trashed?: boolean };
       if (!file.trashed) {
+        if (file.name !== filename) {
+          const renameRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,name,modifiedTime`, {
+            method: 'PATCH',
+            headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: filename }),
+          });
+          if (renameRes.ok) {
+            return (await renameRes.json()) as DriveFileMeta;
+          }
+        }
         return file;
       }
     }
@@ -110,8 +130,8 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
   return created;
 }
 
-export async function loadDriveJson(fileId?: string): Promise<{ data: PlotState | null; modifiedTime: string | null }> {
-  const file = fileId ? { id: fileId } : await findOrCreateDriveFile();
+export async function loadDriveJson(fileId?: string, filename = DEFAULT_FILENAME): Promise<{ data: PlotState | null; modifiedTime: string | null }> {
+  const file = fileId ? { id: fileId } : await findOrCreateDriveFile(filename);
   const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
     headers: authHeaders(),
   });
@@ -136,7 +156,7 @@ export async function initialConnectSync(
   applyRemote: (data: PlotState) => void,
 ): Promise<SyncStatus> {
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
-  const { data: remoteData } = await loadDriveJson();
+  const { data: remoteData } = await loadDriveJson(undefined, getSyncFilename(localState));
 
   if (isLocalEmpty && remoteData && Object.keys(remoteData).length > 0) {
     applyRemote(remoteData);
@@ -153,7 +173,7 @@ export async function saveDriveJsonNow(
   state: PlotState,
   options: { force?: boolean } = {},
 ): Promise<{ status: SyncStatus; modifiedTime: string | null }> {
-  const file = await findOrCreateDriveFile();
+  const file = await findOrCreateDriveFile(getSyncFilename(state));
   const meta = readSyncMeta();
 
   if (!options.force) {

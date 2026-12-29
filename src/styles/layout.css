@@ -19,24 +19,37 @@
   font-weight: 500;
 }
 
-.nw-sync-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  background: var(--nw-text-muted, #64748b);
+.nw-sync-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nw-text-muted, #64748b);
+  flex-shrink: 0;
 }
 
-.nw-sync-dot[data-state="synced"] {
-  background: var(--nw-success, #16a34a);
+.nw-sync-icon[data-state="synced"] {
+  color: var(--nw-success, #16a34a);
 }
 
-.nw-sync-dot[data-state="syncing"] {
-  background: var(--nw-warning, #d97706);
+.nw-sync-icon[data-state="syncing"] {
+  color: var(--nw-warning, #d97706);
+  animation: nw-spin 1s linear infinite;
 }
 
-.nw-sync-dot[data-state="conflict"],
-.nw-sync-dot[data-state="error"] {
-  background: var(--nw-danger, #dc2626);
+.nw-sync-icon[data-state="conflict"],
+.nw-sync-icon[data-state="expired"],
+.nw-sync-icon[data-state="offline"],
+.nw-sync-icon[data-state="error"] {
+  color: var(--nw-danger, #dc2626);
+}
+
+@keyframes nw-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .nw-sync-btn {
