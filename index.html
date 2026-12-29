@@ -112,6 +112,7 @@
       position: sticky;
       top: 0;
       height: 100vh;
+      height: 100dvh;
       overflow-y: auto;
       background: var(--bg-elev);
       border-right: 1px solid var(--border);
@@ -363,8 +364,21 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      flex-shrink: 0;
     }
     .sidebar-footer .btn { width: 100%; justify-content: flex-start; }
+    @media (max-height: 780px) {
+      .sidebar { padding: 10px 10px; gap: 8px; }
+      .sidebar-brand { padding: 2px 6px 8px; }
+      .sidebar-footer { padding-top: 8px; gap: 4px; }
+      .sidebar-footer .btn { padding: 5px 8px; font-size: 11.5px; }
+      .side-progress-box { padding: 7px 8px; gap: 4px; }
+    }
+    @media (max-height: 640px) {
+      .sidebar { padding: 8px 8px; gap: 6px; }
+      .sidebar-footer { padding-top: 6px; gap: 3px; }
+      .sidebar-footer .btn { padding: 4px 7px; font-size: 11px; }
+    }
     .app-content { min-width: 0; display: flex; flex-direction: column; }
     .btn.mobile-menu-btn { display: none; }
     .sidebar-overlay {
@@ -1488,6 +1502,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
           JSON 불러오기
         </button>
+        <!-- 임시 제거: TXT/MD 내보내기, 샘플 프로젝트 불러오기
         <div class="grid-2" style="gap:5px;">
           <button class="btn btn-sm" id="btnExportTxt" style="justify-content:center;">TXT 내보내기</button>
           <button class="btn btn-sm" id="btnExportMd" style="justify-content:center;">MD 내보내기</button>
@@ -1496,6 +1511,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
           샘플 프로젝트 불러오기
         </button>
+        -->
         <button class="btn btn-danger btn-sm" id="btnNewBlankProject">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           빈 프로젝트 만들기
@@ -4387,10 +4403,11 @@
       renderProgressTab();
       renderBibleTab();
 
-      // Inline project title rename
+      // Inline project title rename (real-time sync)
       (function initInlineProjectTitleEdit() {
         const titleEl = document.getElementById('headerProjectTitle');
         if (!titleEl) return;
+        titleEl.style.touchAction = 'manipulation';
         titleEl.addEventListener('click', () => {
           if (titleEl.querySelector('input')) return;
           const current = (state.meta && state.meta.title) ? state.meta.title : '무제 프로젝트';
@@ -4399,15 +4416,21 @@
           input.value = current;
           input.style.cssText = 'font:inherit;color:inherit;background:var(--surface, #fff);border:1px solid var(--accent, #4f46e5);border-radius:4px;padding:1px 6px;width:200px;max-width:50vw;outline:none;';
           let committed = false;
-          const commit = () => {
-            if (committed) return;
-            committed = true;
-            const nextTitle = input.value.trim() || '무제 프로젝트';
+          const applyTitle = (val) => {
+            const nextTitle = val.trim() || '무제 프로젝트';
             if (!state.meta) state.meta = {};
             state.meta.title = nextTitle;
             saveState();
+          };
+          const commit = () => {
+            if (committed) return;
+            committed = true;
+            applyTitle(input.value);
             renderHeader();
           };
+          input.addEventListener('input', () => {
+            applyTitle(input.value);
+          });
           input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); commit(); }
             if (e.key === 'Escape') { committed = true; renderHeader(); }
@@ -4427,7 +4450,7 @@
     import { isDriveAuthenticated, subscribeDriveAuth } from './src/auth/driveAuth.ts';
     import { readPlotState, writePlotState } from './src/state/plotStore.ts';
 
-    const host = document.querySelector('.topbar-actions, .sidebar-footer, header') || document.body;
+    const host = document.querySelector('.header-actions, .topbar-actions, .sidebar-footer, header') || document.body;
     if (host) {
       const bar = mountSyncBar(host);
       window.__nwSyncBar = bar;
