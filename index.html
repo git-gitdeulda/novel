@@ -3567,42 +3567,43 @@
 
         // Scenes
         const scList = document.getElementById('sceneList');
-        if (!state.scenes.length) {
+        const validScenes = (state.scenes || []).filter(Boolean);
+        if (!validScenes.length) {
           scList.innerHTML = `<div class="empty-state">등록된 씬이 없습니다. "+ 씬 추가"를 눌러 시작하세요.</div>`;
         } else {
-          scList.innerHTML = state.scenes.map((s, idx) => `
-            <div class="item-card" data-sid="${s.id}">
+          scList.innerHTML = validScenes.map((s, idx) => `
+            <div class="item-card" data-sid="${s.id || ''}">
               <div class="item-card-top" style="flex-wrap:wrap;">
                 <div class="flex-row" style="flex:1;min-width:240px;">
                   <span class="muted" style="font-weight:700;">#${idx + 1}</span>
-                  <input class="input" data-field="chapter" value="${escapeHtml(s.chapter)}" placeholder="장" style="width:82px;" />
-                  <input class="input" data-field="title" value="${escapeHtml(s.title)}" placeholder="씬 제목" style="flex:1;font-weight:700;min-width:140px;" />
+                  <input class="input" data-field="chapter" value="${escapeHtml(s.chapter || '')}" placeholder="장" style="width:82px;" />
+                  <input class="input" data-field="title" value="${escapeHtml(s.title || '')}" placeholder="씬 제목" style="flex:1;font-weight:700;min-width:140px;" />
                 </div>
                 <div class="flex-row">
-                  <span class="muted">${countChars(s.draft).toLocaleString()}자</span>
+                  <span class="muted">${countChars(s.draft || '').toLocaleString()}자</span>
                   <select class="select" data-field="status" style="width:auto;padding:5px 8px;font-size:12.5px;">
                     ${STATUS_ORDER.map(st => `<option ${s.status === st ? 'selected' : ''}>${st}</option>`).join('')}
                   </select>
-                  <button class="btn btn-sm" data-open-orch="${s.id}">집필 열기</button>
-                  <button class="btn btn-danger btn-sm" data-del-scene="${s.id}">삭제</button>
+                  <button class="btn btn-sm" data-open-orch="${s.id || ''}">집필 열기</button>
+                  <button class="btn btn-danger btn-sm" data-del-scene="${s.id || ''}">삭제</button>
                 </div>
               </div>
               <div class="grid-2" style="gap:10px;">
                 <div>
                   <label class="field-label">씬 목표 / 핵심 비트</label>
-                  <textarea class="textarea" data-field="beat" rows="2">${escapeHtml(s.beat)}</textarea>
+                  <textarea class="textarea" data-field="beat" rows="2">${escapeHtml(s.beat || '')}</textarea>
                 </div>
                 <div>
                   <label class="field-label">3줄 압축 요약 (다음 씬 투입용)</label>
-                  <textarea class="textarea" data-field="summary" rows="2">${escapeHtml(s.summary)}</textarea>
+                  <textarea class="textarea" data-field="summary" rows="2">${escapeHtml(s.summary || '')}</textarea>
                 </div>
               </div>
               <div>
                 <label class="field-label">이 씬 등장 캐릭터 (체크된 캐릭터만 초고 프롬프트 투입)</label>
                 <div class="chip-group">
-                  ${state.characters.length ? state.characters.map(c => {
-                    const on = (s.activeChars || []).includes(c.id);
-                    return `<button class="chip-toggle ${on ? 'on' : ''}" data-toggle-char="${c.id}" data-scene-id="${s.id}">${escapeHtml(c.name)}</button>`;
+                  ${(state.characters || []).length ? state.characters.map(c => {
+                    const on = (Array.isArray(s.activeChars) ? s.activeChars : []).includes(c.id);
+                    return `<button class="chip-toggle ${on ? 'on' : ''}" data-toggle-char="${c.id}" data-scene-id="${s.id || ''}">${escapeHtml(c.name || '')}</button>`;
                   }).join('') : '<span class="muted">먼저 캐릭터 시트에서 캐릭터를 추가하세요.</span>'}
                 </div>
               </div>

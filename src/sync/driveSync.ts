@@ -158,11 +158,11 @@ export async function initialConnectSync(
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   const { data: remoteData } = await loadDriveJson(undefined, getSyncFilename(localState));
 
-  if (isLocalEmpty && remoteData && Object.keys(remoteData).length > 0) {
+  if (remoteData && Object.keys(remoteData).length > 0) {
     applyRemote(remoteData);
     return 'synced';
   }
-  if ((!remoteData || Object.keys(remoteData).length === 0) && !isLocalEmpty) {
+  if (!isLocalEmpty) {
     const res = await saveDriveJsonNow(localState, { force: true });
     return res.status;
   }
