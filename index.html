@@ -1395,7 +1395,7 @@
       background: var(--bg-soft);
       overflow: hidden;
       position: relative;
-      height: 520px;
+      height: 620px;
       touch-action: none;
     }
     .bible-chars-layout {
@@ -1414,7 +1414,7 @@
         grid-template-columns: 1fr;
       }
       .rel-graph-wrap {
-        height: 340px;
+        height: 420px;
       }
     }
     .rel-graph-svg {
@@ -1651,12 +1651,12 @@
           <div class="card-header">
             <div>
               <div class="card-title">인물 관계도</div>
-              <div class="card-sub">노드를 드래그해 자유롭게 배치할 수 있습니다. 2인 이상일 때 자동 표시되며 1단계(기획) 프롬프트에도 반영됩니다.</div>
+              <div class="card-sub">노드를 드래그해 자유롭게 배치할 수 있으며 1단계(기획) 프롬프트에도 반영됩니다.</div>
             </div>
             <button class="btn btn-sm" id="btnAutoLayoutRel">새로고침</button>
           </div>
           <div class="rel-graph-wrap">
-            <svg class="rel-graph-svg" id="relGraphSvg" viewBox="0 0 720 300" preserveAspectRatio="xMidYMid meet">
+            <svg class="rel-graph-svg" id="relGraphSvg" viewBox="0 0 720 480" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <marker id="relArrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)"></path>
@@ -1687,7 +1687,7 @@
           <div class="muted"><strong>챕터 · 씬 아웃라인</strong> — 씬 순서는 하단 스토리 타임라인 및 원고 컴파일(.txt / .md) 순서와 동일합니다.</div>
           <button class="btn btn-primary btn-sm" id="btnAddScene">+ 씬 추가</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:12px;" id="sceneList" class="mb-4"></div>
+        <div style="display:flex;flex-direction:column;gap:12px;" id="sceneList" class="mb-3"></div>
 
         <div class="card mb-3">
           <div class="card-header">
@@ -3403,16 +3403,20 @@
       }
 
       function ensureNodePositions() {
-        const cx = 360, cy = 150;
-        const rx = 220, ry = 95;
+        const cx = 360, cy = 240;
+        const rx = 240, ry = 160;
         const n = state.characters.length;
         state.characters.forEach((c, idx) => {
           if (!state.nodePositions[c.id]) {
-            const angle = (Math.PI * 2 * idx) / Math.max(1, n) - Math.PI / 2;
-            state.nodePositions[c.id] = {
-              x: Math.round(cx + Math.cos(angle) * (n === 2 ? (idx === 0 ? -160 : 160) : rx)),
-              y: Math.round(cy + (n === 2 ? 0 : Math.sin(angle) * ry))
-            };
+            if (n === 1) {
+              state.nodePositions[c.id] = { x: cx, y: cy };
+            } else {
+              const angle = (Math.PI * 2 * idx) / n - Math.PI / 2;
+              state.nodePositions[c.id] = {
+                x: Math.round(cx + Math.cos(angle) * (n === 2 ? (idx === 0 ? -180 : 180) : rx)),
+                y: Math.round(cy + (n === 2 ? 0 : Math.sin(angle) * ry))
+              };
+            }
           }
         });
       }
@@ -3427,7 +3431,7 @@
       function renderRelationshipGraph() {
         const card = document.getElementById('relGraphCard');
         if (!card) return;
-        if (state.characters.length < 2) {
+        if (state.characters.length < 1) {
           card.style.display = 'none';
           return;
         }
@@ -3451,6 +3455,13 @@
         const validIds = new Set(state.characters.map(c => c.id));
         const activeRels = (state.relationships || []).filter(r => validIds.has(r.from) && validIds.has(r.to) && r.from !== r.to);
 
+        const pairGroups = {};
+        activeRels.forEach(r => {
+          const key = [r.from, r.to].sort().join('::');
+          if (!pairGroups[key]) pairGroups[key] = [];
+          pairGroups[key].push(r);
+        });
+
         edgesLayer.innerHTML = activeRels.map(r => {
           const p1 = state.nodePositions[r.from];
           const p2 = state.nodePositions[r.to];
@@ -3459,16 +3470,42 @@
           const dist = Math.hypot(dx, dy) || 1;
           const ux = dx / dist;
           const uy = dy / dist;
+
+          // Canonical perpendicular vector so opposite-direction edges split to opposite sides
+          const key = [r.from, r.to].sort().join('::');
+          const group = pairGroups[key];
+          const idxInGroup = group.indexOf(r);
+          const count = group.length;
+          let ox = 0, oy = 0;
+          if (count > 1) {
+            const [minId, maxId] = [r.from, r.to].sort();
+            const cp1 = state.nodePositions[minId];
+            const cp2 = state.nodePositions[maxId];
+            const cdx = cp2.x - cp1.x;
+            const cdy = cp2.y - cp1.y;
+            const cdist = Math.hypot(cdx, cdy) || 1;
+            const cnx = -cdy / cdist;
+            const cny = cdx / cdist;
+            const offset = (idxInGroup - (count - 1) / 2) * 32;
+            ox = cnx * offset;
+            oy = cny * offset;
+          }
+
           const rx = 58;
           const ry = 27;
           const edgeOffset = 1 / Math.hypot(ux / rx, uy / ry);
           const pad = Math.min(edgeOffset + 4, dist * 0.42);
-          const x1 = p1.x + ux * pad;
-          const y1 = p1.y + uy * pad;
-          const x2 = p2.x - ux * pad;
-          const y2 = p2.y - uy * pad;
-          const mx = (p1.x + p2.x) / 2;
-          const my = (p1.y + p2.y) / 2;
+          const x1 = p1.x + ux * pad + ox;
+          const y1 = p1.y + uy * pad + oy;
+          const x2 = p2.x - ux * pad + ox;
+          const y2 = p2.y - uy * pad + oy;
+          const mx = (p1.x + p2.x) / 2 + ox;
+          const my = (p1.y + p2.y) / 2 + oy;
+
+          let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+          if (angle > 90) angle -= 180;
+          if (angle < -90) angle += 180;
+
           const txt = r.label || '관계';
           const pillW = Math.max(48, txt.length * 11 + 14);
           const markerAttrs = r.dir === 'both'
@@ -3477,8 +3514,10 @@
           return `
             <g>
               <line class="rel-edge-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${markerAttrs}></line>
-              <rect class="rel-edge-label-bg" x="${mx - pillW / 2}" y="${my - 11}" width="${pillW}" height="22" rx="11"></rect>
-              <text class="rel-edge-label-txt" x="${mx}" y="${my + 4}" text-anchor="middle">${escapeHtml(txt)}</text>
+              <g transform="translate(${mx}, ${my}) rotate(${angle.toFixed(1)})">
+                <rect class="rel-edge-label-bg" x="${-pillW / 2}" y="-11" width="${pillW}" height="22" rx="11"></rect>
+                <text class="rel-edge-label-txt" x="0" y="4" text-anchor="middle">${escapeHtml(txt)}</text>
+              </g>
             </g>
           `;
         }).join('');
@@ -3510,8 +3549,8 @@
             const onMove = (ev) => {
               const p = getSvgCoord(ev);
               state.nodePositions[nid] = {
-                x: Math.max(66, Math.min(654, Math.round(p.x))),
-                y: Math.max(30, Math.min(270, Math.round(p.y)))
+                x: Math.max(94, Math.min(626, Math.round(p.x))),
+                y: Math.max(60, Math.min(420, Math.round(p.y)))
               };
               renderRelationshipGraph();
             };
