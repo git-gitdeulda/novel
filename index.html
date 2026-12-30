@@ -440,6 +440,37 @@
       margin-left: 4px;
     }
 
+    #headerProjectTitle:not(:focus) {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+    }
+    .item-card.is-working {
+      border-color: #f97316;
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35), 0 0 12px rgba(249, 115, 22, 0.25);
+    }
+    .item-card.is-done {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35), 0 0 12px rgba(34, 197, 94, 0.25);
+    }
+    .status-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #f97316;
+      background: rgba(249, 115, 22, 0.12);
+      color: #ea580c;
+      transition: all 0.18s ease;
+    }
+    .status-toggle-btn.is-done {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+      color: #16a34a;
+    }
     /* Bottom Horizontal Story Timeline */
     .story-timeline {
       position: sticky;
@@ -2472,8 +2503,8 @@
             {
               id: 's_' + Date.now(),
               chapter: '1장',
-              title: '첫 번째 씬',
-              status: '아이디어',
+              title: '',
+              status: '작업 중',
               beat: '',
               summary: '',
               activeChars: [],
@@ -3615,19 +3646,21 @@
         if (!validScenes.length) {
           scList.innerHTML = `<div class="empty-state">등록된 씬이 없습니다. "+ 씬 추가"를 눌러 시작하세요.</div>`;
         } else {
-          scList.innerHTML = validScenes.map((s, idx) => `
-            <div class="item-card" data-sid="${s.id || ''}">
+          scList.innerHTML = validScenes.map((s, idx) => {
+            const isDone = s.status === '완료' || s.status === '탈고';
+            const statusLabel = isDone ? '완료' : '작업 중';
+            const chapterVal = (s.chapter && s.chapter.trim()) ? s.chapter : `${idx + 1}장`;
+            return `
+            <div class="item-card ${isDone ? 'is-done' : 'is-working'}" data-sid="${s.id || ''}">
               <div class="item-card-top" style="flex-wrap:wrap;">
                 <div class="flex-row" style="flex:1;min-width:240px;">
                   <span class="muted" style="font-weight:700;">#${idx + 1}</span>
-                  <input class="input" data-field="chapter" value="${escapeHtml(s.chapter || '')}" placeholder="장" style="width:82px;" />
+                  <input class="input" data-field="chapter" value="${escapeHtml(chapterVal)}" placeholder="장" style="width:82px;" />
                   <input class="input" data-field="title" value="${escapeHtml(s.title || '')}" placeholder="씬 제목" style="flex:1;font-weight:700;min-width:140px;" />
                 </div>
                 <div class="flex-row">
                   <span class="muted">${countChars(s.draft || '').toLocaleString()}자</span>
-                  <select class="select" data-field="status" style="width:auto;padding:5px 8px;font-size:12.5px;">
-                    ${STATUS_ORDER.map(st => `<option ${s.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                  </select>
+                  <button type="button" class="status-toggle-btn ${isDone ? 'is-done' : ''}" data-toggle-status="${s.id || ''}" title="클릭하여 상태 전환">${statusLabel}</button>
                   <button class="btn btn-sm" data-open-orch="${s.id || ''}">집필 열기</button>
                   <button class="btn btn-danger btn-sm" data-del-scene="${s.id || ''}">삭제</button>
                 </div>
@@ -3652,7 +3685,8 @@
                 </div>
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
 
           scList.querySelectorAll('.item-card').forEach(card => {
             const id = card.dataset.sid;
@@ -3662,6 +3696,21 @@
                 if (s) { s[el.dataset.field] = el.value; saveState(); renderHeader(); }
               });
             });
+            const toggleBtn = card.querySelector('[data-toggle-status]');
+            if (toggleBtn) {
+              toggleBtn.addEventListener('click', () => {
+                const s = state.scenes.find(x => x.id === id);
+                if (!s) return;
+                const nextDone = !(s.status === '완료' || s.status === '탈고');
+                s.status = nextDone ? '완료' : '작업 중';
+                toggleBtn.textContent = s.status;
+                toggleBtn.classList.toggle('is-done', nextDone);
+                card.classList.toggle('is-done', nextDone);
+                card.classList.toggle('is-working', !nextDone);
+                saveState();
+                renderHeader();
+              });
+            }
           });
           scList.querySelectorAll('[data-toggle-char]').forEach(btn => {
             btn.addEventListener('click', () => {
