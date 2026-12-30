@@ -5,7 +5,7 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 const DEFAULT_FILENAME = 'novel-workbench.json';
 const SYNC_META_KEY = 'novel_sync_meta';
-const DEBOUNCE_MS = 400;
+const DEBOUNCE_MS = 2000;
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'expired';
 
@@ -118,7 +118,12 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
             body: JSON.stringify({ name: filename }),
           });
           if (renameRes.ok) {
-            return (await renameRes.json()) as DriveFileMeta;
+            const renamed = (await renameRes.json()) as DriveFileMeta;
+            writeSyncMeta({
+              fileId: renamed.id,
+              lastSyncedModifiedTime: renamed.modifiedTime ?? meta.lastSyncedModifiedTime,
+            });
+            return renamed;
           }
         }
         return file;
@@ -181,10 +186,40 @@ export async function loadDriveJson(fileId?: string, filename = DEFAULT_FILENAME
   return { data: JSON.parse(text) as PlotState, modifiedTime };
 }
 
+export async function deleteLegacyWorkbenchFiles(): Promise<void> {
+  const folderId = await findOrCreateDriveFolder();
+  const query = encodeURIComponent(
+    `'${folderId}' in parents and trashed=false and name contains 'novel-workbench'`,
+  );
+  const res = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) return;
+  const json = (await res.json()) as { files?: DriveFileMeta[] };
+  const legacyFiles = (json.files ?? []).filter((f) => f.name.startsWith('novel-workbench'));
+  if (legacyFiles.length === 0) return;
+
+  const meta = readSyncMeta();
+  const deletedIds = new Set<string>();
+  for (const file of legacyFiles) {
+    const delRes = await fetch(`${DRIVE_API}/${file.id}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (delRes.ok || delRes.status === 404) {
+      deletedIds.add(file.id);
+    }
+  }
+  if (meta.fileId && deletedIds.has(meta.fileId)) {
+    writeSyncMeta({ fileId: null, lastSyncedModifiedTime: null });
+  }
+}
+
 export async function initialConnectSync(
   localState: PlotState | null,
   applyRemote: (data: PlotState) => void,
 ): Promise<SyncStatus> {
+  await deleteLegacyWorkbenchFiles().catch(() => {});
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   if (!isLocalEmpty) {
     const res = await saveDriveJsonNow(localState, { force: true });

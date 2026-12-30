@@ -26,7 +26,7 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
   toggleBtn.className = 'nw-drive-panel-toggle';
-  toggleBtn.textContent = 'Drive 파일';
+  toggleBtn.textContent = 'Drive 작업 파일';
   toggleBtn.title = 'Google Drive 작업 파일 선택';
 
   const drawer = document.createElement('aside');
@@ -103,11 +103,15 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
         item.disabled = true;
         try {
           const data = await selectDriveFile(file.id);
-          if (data) {
+          if (data && Object.keys(data).length > 0) {
             writePlotState(data);
             window.location.reload();
+            return;
           }
+          alert('선택한 Drive 파일이 비어 있어 불러올 수 없습니다.');
         } catch {
+          alert('Drive 파일을 불러오는 중 오류가 발생했습니다.');
+        } finally {
           item.disabled = false;
           isLoading = false;
         }
