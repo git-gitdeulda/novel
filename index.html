@@ -1426,8 +1426,7 @@
           </svg>
         </div>
         <div style="min-width:0;">
-          <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;">서사 워크벤치</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Gemini × 피클 오케스트레이터</div>
+          <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;">소설 작업기</div>
         </div>
       </div>
 
@@ -1531,13 +1530,6 @@
               <div class="brand-title">
                 <span id="headerProjectTitle" role="button" tabindex="0" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;display:inline-flex;align-items:center;padding:3px 6px;margin:-3px -6px;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">잘 사는 방법</span>
                 <span id="sampleBadge" class="sample-pill">샘플 데이터</span>
-              </div>
-              <div class="brand-sub">
-                <span class="tool-badge tool-gemini" style="padding:0 6px;font-size:10.5px;">Gemini</span>
-                <span>×</span>
-                <span class="tool-badge tool-pickle" style="padding:0 6px;font-size:10.5px;">피클</span>
-                <span>·</span>
-                <span id="headerProgressText">0 / 11,000자</span>
               </div>
             </div>
           </div>
@@ -3108,7 +3100,8 @@
         document.getElementById('sampleBadge').style.display = state.isSample ? 'inline-block' : 'none';
         const totalChars = state.scenes.reduce((sum, s) => sum + countChars(s.draft || ''), 0);
         const target = Math.max(1, Number(state.meta.targetChars) || 40000);
-        document.getElementById('headerProgressText').textContent = `${totalChars.toLocaleString()} / ${target.toLocaleString()}자`;
+        const headerProgEl = document.getElementById('headerProgressText');
+        if (headerProgEl) headerProgEl.textContent = `${totalChars.toLocaleString()} / ${target.toLocaleString()}자`;
         document.getElementById('badgeBibleCount').textContent =
           state.characters.length + state.foreshadowing.length + state.scenes.length;
 
