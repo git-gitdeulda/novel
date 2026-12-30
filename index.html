@@ -1529,7 +1529,7 @@
             </button>
             <div style="min-width:0;">
               <div class="brand-title">
-                <span id="headerProjectTitle" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;">잘 사는 방법</span>
+                <span id="headerProjectTitle" role="button" tabindex="0" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;display:inline-flex;align-items:center;padding:3px 6px;margin:-3px -6px;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">잘 사는 방법</span>
                 <span id="sampleBadge" class="sample-pill">샘플 데이터</span>
               </div>
               <div class="brand-sub">
@@ -4257,7 +4257,7 @@
           const nextIdx = state.scenes.length + 1;
           state.scenes.push({
             id: uid('s'),
-            chapter: '새 장',
+            chapter: `${nextIdx}장`,
             title: `씬 ${nextIdx}`,
             status: '아이디어',
             beat: '',
@@ -4407,14 +4407,14 @@
       (function initInlineProjectTitleEdit() {
         const titleEl = document.getElementById('headerProjectTitle');
         if (!titleEl) return;
-        titleEl.style.touchAction = 'manipulation';
-        titleEl.addEventListener('click', () => {
+        const startEdit = () => {
           if (titleEl.querySelector('input')) return;
           const current = (state.meta && state.meta.title) ? state.meta.title : '무제 프로젝트';
           const input = document.createElement('input');
           input.type = 'text';
           input.value = current;
-          input.style.cssText = 'font:inherit;color:inherit;background:var(--surface, #fff);border:1px solid var(--accent, #4f46e5);border-radius:4px;padding:1px 6px;width:200px;max-width:50vw;outline:none;';
+          input.setAttribute('aria-label', '프로젝트 이름 입력');
+          input.style.cssText = 'font:inherit;color:inherit;background:var(--surface, #fff);border:1px solid var(--accent, #4f46e5);border-radius:4px;padding:2px 6px;width:200px;max-width:50vw;outline:none;';
           let committed = false;
           const applyTitle = (val) => {
             const nextTitle = val.trim() || '무제 프로젝트';
@@ -4438,8 +4438,19 @@
           input.addEventListener('blur', commit);
           titleEl.textContent = '';
           titleEl.appendChild(input);
-          input.focus();
-          input.select();
+          input.focus({ preventScroll: true });
+          try { input.setSelectionRange(0, input.value.length); } catch (_) { input.select(); }
+        };
+        titleEl.addEventListener('click', (e) => {
+          if (e.target && e.target.tagName === 'INPUT') return;
+          startEdit();
+        });
+        titleEl.addEventListener('keydown', (e) => {
+          if (e.target && e.target.tagName === 'INPUT') return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            startEdit();
+          }
         });
       })();
     })();
@@ -4468,7 +4479,11 @@
 
       let didInitialSync = false;
       subscribeDriveAuth((authState) => {
-        if (authState.accessToken && !didInitialSync) {
+        if (!authState.accessToken) {
+          didInitialSync = false;
+          return;
+        }
+        if (!didInitialSync) {
           didInitialSync = true;
           bar.setStatus('syncing');
           initialConnectSync(readPlotState(), (remoteData) => {

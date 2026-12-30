@@ -22,6 +22,8 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   expired: '재연결 필요',
 };
 
+const REFRESH_ICON_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
+const RED_DOT_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill="currentColor"/></svg>`;
 function formatTimeHHmm(date = new Date()): string {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
@@ -38,7 +40,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
   const dot = document.createElement('span');
   dot.className = 'nw-sync-icon';
   dot.dataset.state = 'local';
-  dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`;
+  dot.innerHTML = RED_DOT_SVG;
 
   const text = document.createElement('span');
   text.textContent = STATUS_LABELS.local;
@@ -58,6 +60,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
 
   const setStatus = (status: SyncStatus, label?: string) => {
     dot.dataset.state = status;
+    dot.innerHTML = status === 'local' ? RED_DOT_SVG : REFRESH_ICON_SVG;
     if (label) {
       text.textContent = label;
       return;

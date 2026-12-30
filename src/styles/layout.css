@@ -148,6 +148,11 @@
   flex-shrink: 0;
 }
 
+.nw-sync-icon[data-state="local"] {
+  color: var(--nw-danger, #dc2626);
+  filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.5));
+}
+
 .nw-sync-icon[data-state="synced"] {
   color: var(--nw-success, #16a34a);
 }

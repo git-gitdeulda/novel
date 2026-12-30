@@ -5,7 +5,7 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 const DEFAULT_FILENAME = 'novel-workbench.json';
 const SYNC_META_KEY = 'novel_sync_meta';
-const DEBOUNCE_MS = 1500;
+const DEBOUNCE_MS = 400;
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'expired';
 
@@ -130,23 +130,28 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
   }
 
   const folderId = await findOrCreateDriveFolder();
-  const query = encodeURIComponent(`name='${filename}' and '${folderId}' in parents and trashed=false`);
-  const listRes = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name,modifiedTime)&spaces=drive`, {
+  const listQuery = encodeURIComponent(`'${folderId}' in parents and trashed=false and mimeType='application/json'`);
+  const listRes = await fetch(`${DRIVE_API}?q=${listQuery}&fields=files(id,name,modifiedTime)&spaces=drive`, {
     headers: authHeaders(),
   });
   if (!listRes.ok) throw new Error(`Drive list failed: ${listRes.status}`);
 
   const listJson = (await listRes.json()) as { files?: DriveFileMeta[] };
-  if (listJson.files && listJson.files.length > 0) {
-    const file = listJson.files[0];
-    writeSyncMeta({ fileId: file.id, lastSyncedModifiedTime: meta.lastSyncedModifiedTime });
-    return file;
+  const existingNames = new Set((listJson.files ?? []).map((f) => f.name));
+  let targetName = filename;
+  if (existingNames.has(targetName)) {
+    const base = filename.endsWith('.json') ? filename.slice(0, -5) : filename;
+    let idx = 1;
+    while (existingNames.has(`${base} ${idx}.json`)) {
+      idx += 1;
+    }
+    targetName = `${base} ${idx}.json`;
   }
 
   const createRes = await fetch(`${DRIVE_API}?fields=id,name,modifiedTime`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: filename, mimeType: 'application/json', parents: [folderId] }),
+    body: JSON.stringify({ name: targetName, mimeType: 'application/json', parents: [folderId] }),
   });
   if (!createRes.ok) throw new Error(`Drive create failed: ${createRes.status}`);
 
