@@ -440,6 +440,32 @@
       margin-left: 4px;
     }
 
+    #headerProjectTitle {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 3px 8px;
+      margin: -3px -8px;
+      width: 220px;
+      max-width: 50vw;
+      outline: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #headerProjectTitle:hover:not(:focus) {
+      background: var(--bg-soft);
+      border-color: var(--border);
+    }
+    #headerProjectTitle:focus {
+      background: var(--bg-elev);
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+      cursor: text;
+    }
     #headerProjectTitle:not(:focus) {
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
       mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
@@ -1557,7 +1583,7 @@
             </button>
             <div style="min-width:0;">
               <div class="brand-title">
-                <input id="headerProjectTitle" type="text" value="무제 프로젝트" aria-label="프로젝트 이름" title="클릭하여 프로젝트 이름 변경" style="font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;margin:-3px -6px;width:220px;max-width:50vw;outline:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;" />
+                <input id="headerProjectTitle" type="text" value="무제 프로젝트" aria-label="프로젝트 이름" title="클릭하여 프로젝트 이름 변경" />
                 <span id="sampleBadge" class="sample-pill" style="display:none;">샘플 데이터</span>
               </div>
             </div>
@@ -3656,6 +3682,7 @@
             const isDone = s.status === '완료' || s.status === '탈고';
             const statusLabel = isDone ? '완료' : '작업 중';
             const chapterVal = (s.chapter && s.chapter.trim()) ? s.chapter : `${idx + 1}장`;
+            if (!s.chapter || !s.chapter.trim()) s.chapter = chapterVal;
             return `
             <div class="item-card ${isDone ? 'is-done' : 'is-working'}" data-sid="${s.id || ''}">
               <div class="item-card-top" style="flex-wrap:wrap;">
@@ -3699,7 +3726,7 @@
             card.querySelectorAll('[data-field]').forEach(el => {
               el.addEventListener('input', () => {
                 const s = state.scenes.find(x => x.id === id);
-                if (s) { s[el.dataset.field] = el.value; saveState(); renderHeader(); }
+                if (s) { s[el.dataset.field] = el.value; saveState(); renderHeader(); renderTimeline(); }
               });
             });
             const toggleBtn = card.querySelector('[data-toggle-status]');
@@ -3715,6 +3742,7 @@
                 card.classList.toggle('is-working', !nextDone);
                 saveState();
                 renderHeader();
+                renderTimeline();
               });
             }
           });
