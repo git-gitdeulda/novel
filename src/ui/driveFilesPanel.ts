@@ -76,13 +76,35 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
 
       const nameEl = document.createElement('span');
       nameEl.className = 'nw-drive-panel-item-name';
-      nameEl.textContent = file.name.replace(/\.json$/i, '');
+      nameEl.textContent = (file.name === activeName ? '● ' : '') + file.name.replace(/\.json$/i, '');
 
       const timeEl = document.createElement('span');
       timeEl.className = 'nw-drive-panel-item-time';
       timeEl.textContent = formatDateTime(file.modifiedTime);
 
-      item.append(nameEl, timeEl);
+      const openFileBtn = document.createElement('button');
+      openFileBtn.type = 'button';
+      openFileBtn.className = 'nw-drive-panel-icon-btn';
+      openFileBtn.textContent = '⬇';
+      openFileBtn.title = 'JSON 파일로 열기/저장';
+      openFileBtn.style.marginLeft = '4px';
+      openFileBtn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        try {
+          const data = file.name === activeName ? readPlotState() : await selectDriveFile(file.id);
+          const blob = new Blob([JSON.stringify(data || {}, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.name.endsWith('.json') ? file.name : `${file.name}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+          alert('파일을 여는 중 오류가 발생했습니다.');
+        }
+      });
+
+      item.append(nameEl, timeEl, openFileBtn);
       item.addEventListener('click', async () => {
         if (isLoading) return;
         isLoading = true;

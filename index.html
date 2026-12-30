@@ -1536,6 +1536,13 @@
             </span>
             <span class="tab-badge warn" id="badgeLintCount">0</span>
           </button>
+
+          <button class="side-tab nav-tab" data-tab="fullview">
+            <span class="side-tab-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+              <span>전체 글 보기</span>
+            </span>
+          </button>
         </nav>
       </div>
 
@@ -1922,8 +1929,15 @@
             <span class="field-hint" id="promptCharCount">0자</span>
             <div class="flex-row">
               <button class="btn btn-sm" id="btnCopyPromptBottom">복사하기</button>
-              <button class="btn btn-sm" id="btnGoLinterFromOrch" style="display:none;">문체 감지기 열기 →</button>
+              <button class="btn btn-sm" id="btnGoLinterFromOrch" style="display:none;">문체 감지기 전체 화면 →</button>
             </div>
+          </div>
+          <div id="step5LinterBox" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
+            <div class="flex-between mb-2">
+              <strong style="font-size:13px;">AI 문체 감지기 (현재 씬 초고 진단)</strong>
+              <span class="muted" id="step5LinterSummary" style="font-size:12px;">0건</span>
+            </div>
+            <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;font-size:12.5px;"></div>
           </div>
         </div>
 
@@ -2014,6 +2028,26 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 전체 글 보기 -->
+    <section class="tab-panel" id="panel-fullview">
+      <div class="card mb-3">
+        <div class="card-header">
+          <div>
+            <div class="card-title">전체 글 보기</div>
+            <div class="card-sub">문체 교정까지 마친 씬 또는 전체 씬의 원고를 한 번에 모아 봅니다.</div>
+          </div>
+          <div class="flex-row" style="gap:8px;align-items:center;">
+            <label class="flex-row" style="gap:6px;font-size:12.5px;cursor:pointer;">
+              <input type="checkbox" id="fullviewOnlyDone" />
+              <span>완료(문체교정) 씬만 보기</span>
+            </label>
+            <button class="btn btn-sm" id="btnCopyFullview">전체 원고 복사</button>
+          </div>
+        </div>
+        <div id="fullviewList" style="display:flex;flex-direction:column;gap:18px;"></div>
       </div>
     </section>
 
@@ -2110,6 +2144,26 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 전체 글 보기 -->
+    <section class="tab-panel" id="panel-fullview">
+      <div class="card mb-3">
+        <div class="card-header">
+          <div>
+            <div class="card-title">전체 글 보기</div>
+            <div class="card-sub">문체 교정까지 마친 씬 또는 전체 씬의 원고를 한 번에 모아 봅니다.</div>
+          </div>
+          <div class="flex-row" style="gap:8px;align-items:center;">
+            <label class="flex-row" style="gap:6px;font-size:12.5px;cursor:pointer;">
+              <input type="checkbox" id="fullviewOnlyDone" />
+              <span>완료(문체교정) 씬만 보기</span>
+            </label>
+            <button class="btn btn-sm" id="btnCopyFullview">전체 원고 복사</button>
+          </div>
+        </div>
+        <div id="fullviewList" style="display:flex;flex-direction:column;gap:18px;"></div>
       </div>
     </section>
 
@@ -3310,6 +3364,25 @@
         const copyBtn = document.getElementById('btnCopyPrompt');
         copyBtn.className = 'btn ' + (stepMeta.tool === 'pickle' ? 'btn-pickle' : 'btn-gemini');
         document.getElementById('btnGoLinterFromOrch').style.display = activeStep === 5 ? 'inline-flex' : 'none';
+        const step5Box = document.getElementById('step5LinterBox');
+        if (step5Box) {
+          step5Box.style.display = activeStep === 5 ? 'block' : 'none';
+          if (activeStep === 5) {
+            const matches = analyzeProse((scene && scene.draft) || '');
+            document.getElementById('step5LinterSummary').textContent = `${matches.length}건 감지`;
+            const listEl = document.getElementById('step5LinterList');
+            if (!matches.length) {
+              listEl.innerHTML = '<div class="muted">현재 씬 초고에서 감지된 AI 문체/번역투 항목이 없습니다.</div>';
+            } else {
+              listEl.innerHTML = matches.slice(0, 12).map(m => `
+                <div style="padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
+                  <strong>${escapeHtml(m.label)}</strong>: <span class="muted">"${escapeHtml(m.text)}"</span>
+                  <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(m.tip)}</div>
+                </div>
+              `).join('') + (matches.length > 12 ? `<div class="muted" style="font-size:11.5px;">외 ${matches.length - 12}건 더 있음 ("문체 감지기 전체 화면"에서 확인)</div>` : '');
+            }
+          }
+        }
 
         const isStep1 = activeStep === 1;
         const isStep2 = activeStep === 2;
@@ -4038,7 +4111,48 @@
         if (tabId === 'bible') { renderProgressTab(); renderBibleTab(); }
         if (tabId === 'orch') renderOrchTab();
         if (tabId === 'linter') renderLinterTab(false);
+        if (tabId === 'fullview') renderFullviewTab();
         renderHeader();
+      }
+
+      function renderFullviewTab() {
+        const listEl = document.getElementById('fullviewList');
+        const onlyDoneEl = document.getElementById('fullviewOnlyDone');
+        const copyBtn = document.getElementById('btnCopyFullview');
+        if (!listEl) return;
+
+        const renderList = () => {
+          const onlyDone = onlyDoneEl && onlyDoneEl.checked;
+          const scenes = (state.scenes || []).filter(s => !onlyDone || s.status === '완료' || s.status === '탈고');
+          if (!scenes.length) {
+            listEl.innerHTML = '<div class="empty-state">표시할 씬 원고가 없습니다.</div>';
+            return;
+          }
+          listEl.innerHTML = scenes.map((s, idx) => `
+            <div style="padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
+              <div class="flex-between mb-2">
+                <div style="font-weight:700;font-size:14px;">${escapeHtml(s.chapter || `${idx + 1}장`)} · ${escapeHtml(s.title || '제목 없음')}</div>
+                <span class="muted" style="font-size:12px;">${escapeHtml(s.status || '작업 중')} · ${countChars(s.draft || '').toLocaleString()}자</span>
+              </div>
+              <div style="white-space:pre-wrap;line-height:1.75;font-size:13.5px;">${s.draft ? escapeHtml(s.draft) : '<span class="muted">(작성된 원고가 없습니다)</span>'}</div>
+            </div>
+          `).join('');
+        };
+
+        if (onlyDoneEl && !onlyDoneEl.dataset.bound) {
+          onlyDoneEl.dataset.bound = '1';
+          onlyDoneEl.addEventListener('change', renderList);
+        }
+        if (copyBtn && !copyBtn.dataset.bound) {
+          copyBtn.dataset.bound = '1';
+          copyBtn.addEventListener('click', () => {
+            const onlyDone = onlyDoneEl && onlyDoneEl.checked;
+            const scenes = (state.scenes || []).filter(s => !onlyDone || s.status === '완료' || s.status === '탈고');
+            const text = scenes.map((s, idx) => `[${s.chapter || `${idx + 1}장`} · ${s.title || '제목 없음'}]\n\n${s.draft || ''}`).join('\n\n---\n\n');
+            copyText(text, '전체 원고를 복사했습니다.');
+          });
+        }
+        renderList();
       }
 
       // Export Compiled Manuscript
