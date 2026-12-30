@@ -1524,7 +1524,7 @@
             </button>
             <div style="min-width:0;">
               <div class="brand-title">
-                <span id="headerProjectTitle" role="button" tabindex="0" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;display:inline-flex;align-items:center;padding:3px 6px;margin:-3px -6px;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">무제 프로젝트</span>
+                <input id="headerProjectTitle" type="text" value="무제 프로젝트" aria-label="프로젝트 이름" title="클릭하여 프로젝트 이름 변경" style="font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;margin:-3px -6px;width:220px;max-width:50vw;outline:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;" />
                 <span id="sampleBadge" class="sample-pill" style="display:none;">샘플 데이터</span>
               </div>
             </div>
@@ -3084,7 +3084,10 @@
 
       // Render Functions
       function renderHeader() {
-        document.getElementById('headerProjectTitle').textContent = state.meta.title || '무제 프로젝트';
+        const headerTitleEl = document.getElementById('headerProjectTitle');
+        if (headerTitleEl && document.activeElement !== headerTitleEl) {
+          headerTitleEl.value = state.meta.title || '무제 프로젝트';
+        }
         document.getElementById('sampleBadge').style.display = state.isSample ? 'inline-block' : 'none';
         const totalChars = state.scenes.reduce((sum, s) => sum + countChars(s.draft || ''), 0);
         const target = Math.max(1, Number(state.meta.targetChars) || 40000);
@@ -4359,52 +4362,38 @@
 
       // Inline project title rename (real-time sync)
       (function initInlineProjectTitleEdit() {
-        const titleEl = document.getElementById('headerProjectTitle');
-        if (!titleEl) return;
-        const startEdit = () => {
-          if (titleEl.querySelector('input')) return;
-          const current = (state.meta && state.meta.title) ? state.meta.title : '무제 프로젝트';
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.value = current;
-          input.setAttribute('aria-label', '프로젝트 이름 입력');
-          input.style.cssText = 'font:inherit;color:inherit;background:var(--surface, #fff);border:1px solid var(--accent, #4f46e5);border-radius:4px;padding:2px 6px;width:200px;max-width:50vw;outline:none;';
-          let committed = false;
-          const applyTitle = (val) => {
-            const nextTitle = val.trim() || '무제 프로젝트';
-            if (!state.meta) state.meta = {};
-            state.meta.title = nextTitle;
-            saveState();
-          };
-          const commit = () => {
-            if (committed) return;
-            committed = true;
-            applyTitle(input.value);
-            renderHeader();
-          };
-          input.addEventListener('input', () => {
-            applyTitle(input.value);
-          });
-          input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); commit(); }
-            if (e.key === 'Escape') { committed = true; renderHeader(); }
-          });
-          input.addEventListener('blur', commit);
-          titleEl.textContent = '';
-          titleEl.appendChild(input);
-          input.focus({ preventScroll: true });
-          try { input.setSelectionRange(0, input.value.length); } catch (_) { input.select(); }
+        const titleInput = document.getElementById('headerProjectTitle');
+        if (!titleInput) return;
+        const applyTitle = (val) => {
+          const nextTitle = val.trim() || '무제 프로젝트';
+          if (!state.meta) state.meta = {};
+          state.meta.title = nextTitle;
+          saveState();
         };
-        titleEl.addEventListener('click', (e) => {
-          if (e.target && e.target.tagName === 'INPUT') return;
-          startEdit();
+        titleInput.addEventListener('focus', () => {
+          titleInput.style.background = 'var(--surface, #fff)';
+          titleInput.style.borderColor = 'var(--accent, #4f46e5)';
+          titleInput.style.cursor = 'text';
+          try { titleInput.setSelectionRange(0, titleInput.value.length); } catch (_) { titleInput.select(); }
         });
-        titleEl.addEventListener('keydown', (e) => {
-          if (e.target && e.target.tagName === 'INPUT') return;
-          if (e.key === 'Enter' || e.key === ' ') {
+        titleInput.addEventListener('input', () => {
+          applyTitle(titleInput.value);
+        });
+        titleInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
             e.preventDefault();
-            startEdit();
+            titleInput.blur();
+          } else if (e.key === 'Escape') {
+            titleInput.value = (state.meta && state.meta.title) ? state.meta.title : '무제 프로젝트';
+            titleInput.blur();
           }
+        });
+        titleInput.addEventListener('blur', () => {
+          titleInput.style.background = 'transparent';
+          titleInput.style.borderColor = 'transparent';
+          titleInput.style.cursor = 'pointer';
+          applyTitle(titleInput.value);
+          renderHeader();
         });
       })();
     })();
@@ -4419,7 +4408,8 @@
     const host = document.querySelector('.header-actions, .topbar-actions, .sidebar-footer, header') || document.body;
     if (host) {
       const bar = mountSyncBar(host);
-      mountDriveFilesPanel(document.body);
+      const sidebarHost = document.querySelector('#appSidebar .sidebar-footer') || document.getElementById('appSidebar') || document.body;
+      mountDriveFilesPanel(sidebarHost);
       window.__nwSyncBar = bar;
       bar.setPath(getSyncFilename(readPlotState()));
 

@@ -1,26 +1,24 @@
 /* Phase 1: Shell, sidebar, timeline, and sync bar layout helpers */
 
 .nw-drive-panel-root {
-  position: fixed;
-  top: 72px;
-  left: 0;
-  z-index: 900;
+  width: 100%;
+  margin-top: 8px;
   font-family: inherit;
 }
 
 .nw-drive-panel-toggle {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  padding: 12px 7px;
-  border: 1px solid var(--border-color, #d0d7de);
-  border-left: none;
-  border-radius: 0 8px 8px 0;
-  background: var(--surface-bg, #ffffff);
-  color: var(--text-primary, #1f2328);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 9px;
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 6px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1f2328);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .nw-drive-panel-toggle:hover {
@@ -28,16 +26,15 @@
 }
 
 .nw-drive-panel-drawer {
-  width: 240px;
-  max-height: calc(100vh - 96px);
+  width: 100%;
+  max-height: 220px;
+  margin-top: 4px;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-color, #d0d7de);
-  border-left: none;
-  border-radius: 0 10px 10px 0;
-  background: var(--surface-bg, #ffffff);
-  color: var(--text-primary, #1f2328);
-  box-shadow: 4px 4px 16px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1f2328);
   overflow: hidden;
 }
 
