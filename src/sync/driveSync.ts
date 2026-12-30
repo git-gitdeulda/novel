@@ -52,8 +52,22 @@ function authHeaders(): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+class DriveApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'DriveApiError';
+    this.status = status;
+  }
+}
+
 function isNetworkError(err: unknown): boolean {
   return !navigator.onLine || err instanceof TypeError;
+}
+
+function isAuthExpiredError(err: unknown): boolean {
+  return err instanceof DriveApiError && err.status === 401;
 }
 
 export function cancelPendingDriveSync(): void {
@@ -222,7 +236,7 @@ export async function initialConnectSync(
   await deleteLegacyWorkbenchFiles().catch(() => {});
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   if (!isLocalEmpty) {
-    const res = await saveDriveJsonNow(localState, { force: true });
+    const res = await saveDriveJsonNow(localState);
     return res.status;
   }
 
@@ -262,7 +276,7 @@ export async function saveDriveJsonNow(
     const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
       headers: authHeaders(),
     });
-    if (!metaRes.ok) throw new Error(`Drive conflict check failed: ${metaRes.status}`);
+    if (!metaRes.ok) throw new DriveApiError(`Drive conflict check failed: ${metaRes.status}`, metaRes.status);
     const remoteMeta = (await metaRes.json()) as DriveFileMeta;
 
     if (
@@ -283,7 +297,7 @@ export async function saveDriveJsonNow(
   });
   activeAbortController = null;
 
-  if (!uploadRes.ok) throw new Error(`Drive upload failed: ${uploadRes.status}`);
+  if (!uploadRes.ok) throw new DriveApiError(`Drive upload failed: ${uploadRes.status}`, uploadRes.status);
 
   const updated = (await uploadRes.json()) as DriveFileMeta;
   const modifiedTime = updated.modifiedTime ?? null;
@@ -307,10 +321,11 @@ export async function resolveConflictSaveCopyAndLoadRemote(state: PlotState): Pr
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
   const copyName = `novel-workbench-conflict-${stamp}.json`;
 
+  const folderId = await findOrCreateDriveFolder();
   const createRes = await fetch(`${DRIVE_API}?fields=id`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: copyName, mimeType: 'application/json' }),
+    body: JSON.stringify({ name: copyName, mimeType: 'application/json', parents: [folderId] }),
   });
   if (!createRes.ok) throw new Error(`Drive conflict copy create failed: ${createRes.status}`);
   const copyFile = (await createRes.json()) as { id: string };
@@ -339,7 +354,15 @@ export function scheduleDriveSave(
       onStatus?.(result.status);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      onStatus?.(isNetworkError(err) ? 'offline' : 'expired');
+      if (isAuthExpiredError(err)) {
+        onStatus?.('expired');
+        return;
+      }
+      if (isNetworkError(err)) {
+        onStatus?.('offline');
+        return;
+      }
+      onStatus?.('offline');
     }
   }, DEBOUNCE_MS);
 }
