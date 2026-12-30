@@ -14,7 +14,7 @@ export interface SyncBarController {
 }
 
 const STATUS_LABELS: Record<SyncStatus, string> = {
-  local: '로그아웃 (로컬 모드)',
+  local: '',
   syncing: '저장 중…',
   synced: '동기화됨',
   offline: '오프라인 (로컬 유지 중)',
@@ -43,7 +43,7 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
   dot.innerHTML = RED_DOT_SVG;
 
   const text = document.createElement('span');
-  text.textContent = STATUS_LABELS.local;
+  text.textContent = '';
 
   let currentPath = 'novel-workbench.json';
   badge.title = `동기화 경로: 내 드라이브 / GITDEULDA_NOVEL / ${currentPath}`;
@@ -63,6 +63,10 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
     dot.innerHTML = status === 'local' ? RED_DOT_SVG : REFRESH_ICON_SVG;
     if (label) {
       text.textContent = label;
+      return;
+    }
+    if (status === 'local') {
+      text.textContent = '';
       return;
     }
     text.textContent = status === 'synced' ? `${STATUS_LABELS.synced} (${formatTimeHHmm()})` : STATUS_LABELS[status];

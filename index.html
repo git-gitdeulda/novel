@@ -1524,8 +1524,8 @@
             </button>
             <div style="min-width:0;">
               <div class="brand-title">
-                <span id="headerProjectTitle" role="button" tabindex="0" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;display:inline-flex;align-items:center;padding:3px 6px;margin:-3px -6px;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">잘 사는 방법</span>
-                <span id="sampleBadge" class="sample-pill">샘플 데이터</span>
+                <span id="headerProjectTitle" role="button" tabindex="0" title="클릭하여 프로젝트 이름 변경" style="cursor:pointer;display:inline-flex;align-items:center;padding:3px 6px;margin:-3px -6px;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">무제 프로젝트</span>
+                <span id="sampleBadge" class="sample-pill" style="display:none;">샘플 데이터</span>
               </div>
             </div>
           </div>
@@ -2645,7 +2645,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.meta && Array.isArray(parsed.scenes)) {
-              if (parsed.isSample && parsed.meta.title === '겨울의 인쇄소') {
+              if (parsed.isSample) {
                 return normalizeState(createEmptyState());
               }
               return normalizeState(parsed);
