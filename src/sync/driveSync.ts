@@ -181,17 +181,34 @@ export async function initialConnectSync(
   applyRemote: (data: PlotState) => void,
 ): Promise<SyncStatus> {
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
-  const { data: remoteData } = await loadDriveJson(undefined, getSyncFilename(localState));
-
-  if (remoteData && Object.keys(remoteData).length > 0) {
-    applyRemote(remoteData);
-    return 'synced';
-  }
   if (!isLocalEmpty) {
     const res = await saveDriveJsonNow(localState, { force: true });
     return res.status;
   }
+
+  const { data: remoteData } = await loadDriveJson(undefined, getSyncFilename(localState));
+  if (remoteData && Object.keys(remoteData).length > 0) {
+    applyRemote(remoteData);
+    return 'synced';
+  }
   return 'synced';
+}
+
+export async function listDriveFiles(): Promise<DriveFileMeta[]> {
+  const folderId = await findOrCreateDriveFolder();
+  const query = encodeURIComponent(`'${folderId}' in parents and trashed=false and mimeType='application/json'`);
+  const res = await fetch(
+    `${DRIVE_API}?q=${query}&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)&spaces=drive`,
+    { headers: authHeaders() },
+  );
+  if (!res.ok) throw new Error(`Drive file list failed: ${res.status}`);
+  const json = (await res.json()) as { files?: DriveFileMeta[] };
+  return json.files ?? [];
+}
+
+export async function selectDriveFile(fileId: string): Promise<PlotState | null> {
+  const { data } = await loadDriveJson(fileId);
+  return data;
 }
 
 export async function saveDriveJsonNow(

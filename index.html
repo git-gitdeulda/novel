@@ -4446,6 +4446,7 @@
   </script>
   <script type="module">
     import { mountSyncBar } from './src/ui/syncBar.ts';
+    import { mountDriveFilesPanel } from './src/ui/driveFilesPanel.ts';
     import { scheduleDriveSave, getSyncFilename, initialConnectSync } from './src/sync/driveSync.ts';
     import { isDriveAuthenticated, subscribeDriveAuth } from './src/auth/driveAuth.ts';
     import { readPlotState, writePlotState } from './src/state/plotStore.ts';
@@ -4453,6 +4454,7 @@
     const host = document.querySelector('.header-actions, .topbar-actions, .sidebar-footer, header') || document.body;
     if (host) {
       const bar = mountSyncBar(host);
+      mountDriveFilesPanel(document.body);
       window.__nwSyncBar = bar;
       bar.setPath(getSyncFilename(readPlotState()));
 
