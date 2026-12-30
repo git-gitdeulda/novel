@@ -2995,7 +2995,6 @@
         const lines = [];
 
         if (stepId === 1) {
-          lines.push('[도구: Gemini · 1단계 기획 (목표·훅 설계)]');
           lines.push(`작품: ${state.meta.title} (${state.meta.genre || '소설'})`);
           if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
           if (conflictTxt) lines.push(`\n[핵심 갈등]\n${conflictTxt}`);
@@ -3018,7 +3017,6 @@
           lines.push('1. 이 씬에서 반드시 일어나야 할 핵심 사건 1개와 인물 감정 변화 1줄을 제안해라.');
           lines.push('2. 장면의 시작 이미지와 다음 씬을 궁금하게 만드는 엔딩 훅 2개를 짧게 제안해라.');
         } else if (stepId === 2) {
-          lines.push('[도구: Gemini · 2단계 플롯 점검 (갈등·개연성·복선)]');
           lines.push(`작품: ${state.meta.title} (${state.meta.genre || '소설'})`);
           if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
           if (conflictTxt) lines.push(`\n[핵심 갈등]\n${conflictTxt}`);
@@ -3041,9 +3039,7 @@
           lines.push('1. 이 씬의 인과관계·개연성에 구멍이 없는지 3줄 이내로 점검해라.');
           lines.push('2. 독자 긴장을 높일 갈등 비트 1개와, 위 미회수 복선을 자연스럽게 스치거나 회수할 지점을 제안해라.');
         } else if (stepId === 3) {
-          lines.push('[도구: 피클(Pickle) · 3단계 자료/구어체 체크]');
-          lines.push('※ 이 질문은 Gemini 메인 집필 스레드 밖에서 사용해 토큰을 아끼세요.');
-          lines.push(`\n배경/장르: ${state.meta.genre || '소설'} / ${scene.chapter} · ${scene.title}`);
+          lines.push(`배경/장르: ${state.meta.genre || '소설'} / ${scene.chapter} · ${scene.title}`);
           if (worldTxt) lines.push(worldTxt);
           lines.push(`씬 상황: ${scene.beat || '(현재 씬의 핵심 상황을 한 줄로 적어 물어보세요)'}`);
           if (activeChars.length) {
@@ -3054,7 +3050,6 @@
           lines.push('2. 이 상황에서 한국어 실제 구어체로 어색하지 않은 짧은 대사 톤 예시 3개만 줘.');
           lines.push('3. 내가 놓친 직업·시대·장소 고증 오류가 있을 만한 포인트가 있으면 짚어줘.');
         } else if (stepId === 4) {
-          lines.push('[도구: Gemini · 4단계 초고 구성]');
           lines.push(`작품: ${state.meta.title} | 목표 분량: ${promptOpts.targetLen}`);
           if (povTxt) lines.push(`\n[시점 규칙]\n${povTxt}`);
           if (promptOpts.includeWorld && worldTxt) lines.push(`\n[배경]\n${worldTxt}`);
@@ -3079,7 +3074,6 @@
           const analysis = analyzeProse(scene.draft || '');
           lines.push(buildSurgicalRewritePrompt(scene.draft || '', analysis));
         } else if (stepId === 6) {
-          lines.push('[도구: Gemini · 6단계 회차 마감 압축]');
           lines.push(`대상 씬: ${scene.chapter} · ${scene.title}`);
           lines.push('\n[현재 씬 초고]');
           lines.push((scene.draft || '').trim() || '(초고를 붙여넣어 주세요)');
