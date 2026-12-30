@@ -3626,6 +3626,7 @@
           });
           charList.querySelectorAll('[data-del-char]').forEach(btn => {
             btn.addEventListener('click', () => {
+              if (state.characters.length <= 1) { showToast('최소 1명의 캐릭터는 유지해야 합니다.'); return; }
               const id = btn.dataset.delChar;
               state.characters = state.characters.filter(x => x.id !== id);
               state.relationships = (state.relationships || []).filter(r => r.from !== id && r.to !== id);
