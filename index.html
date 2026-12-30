@@ -440,7 +440,7 @@
       margin-left: 4px;
     }
 
-    /* Bottom Collapsible Horizontal Story Timeline */
+    /* Bottom Horizontal Story Timeline */
     .story-timeline {
       position: sticky;
       bottom: 0;
@@ -459,10 +459,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 7px 20px;
-      cursor: pointer;
-      user-select: none;
     }
-    .timeline-bar-head:hover { background: var(--bg-soft); }
     .timeline-head-left {
       display: flex;
       align-items: center;
@@ -490,7 +487,6 @@
       scrollbar-width: thin;
       border-top: 1px solid var(--border);
     }
-    .story-timeline.collapsed .timeline-track-wrap { display: none; }
     .tl-node {
       flex: 0 0 210px;
       border: 1px solid var(--border);
@@ -2049,15 +2045,14 @@
 
       </main>
 
-      <!-- Collapsible Horizontal Story Timeline -->
+      <!-- Horizontal Story Timeline -->
       <section class="story-timeline" id="storyTimeline" aria-label="스토리 타임라인">
-        <div class="timeline-bar-head" id="timelineToggleBar" role="button" tabindex="0" aria-expanded="true">
+        <div class="timeline-bar-head">
           <div class="timeline-head-left">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg>
             <span>스토리 타임라인</span>
             <span class="timeline-meta" id="timelineMetaText">전체 0씬 · 클릭하면 글쓰기 화면으로 이동</span>
           </div>
-          <button class="btn btn-sm btn-ghost" id="btnToggleTimeline" style="padding:2px 8px;font-size:11.5px;">타임라인 접기</button>
         </div>
         <div class="timeline-track-wrap" id="timelineTrack"></div>
       </section>
@@ -2157,7 +2152,6 @@
 
       const STORAGE_KEY = 'narrative_workbench_v1';
       const THEME_KEY = 'narrative_workbench_theme';
-      const TIMELINE_KEY = 'narrative_workbench_timeline_open';
       const STATUS_ORDER = ['아이디어', '자료조사', '초고', 'AI문체교정', '탈고'];
       const STATUS_CLASS = {
         '아이디어': 'st-idea',
@@ -3131,17 +3125,6 @@
         const beat = String(scene.beat || '').trim();
         if (beat) return beat;
         return '핵심 사건 메모 없음';
-      }
-
-      function setTimelineOpen(isOpen) {
-        const el = document.getElementById('storyTimeline');
-        const btn = document.getElementById('btnToggleTimeline');
-        const head = document.getElementById('timelineToggleBar');
-        if (!el || !btn || !head) return;
-        el.classList.toggle('collapsed', !isOpen);
-        btn.textContent = isOpen ? '타임라인 접기' : '타임라인 열기';
-        head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        try { localStorage.setItem(TIMELINE_KEY, isOpen ? '1' : '0'); } catch (e) {}
       }
 
       function renderTimeline() {
@@ -4142,19 +4125,6 @@
         });
         document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
 
-        // Timeline toggle
-        const toggleTimeline = () => {
-          const el = document.getElementById('storyTimeline');
-          if (!el) return;
-          setTimelineOpen(el.classList.contains('collapsed'));
-        };
-        document.getElementById('timelineToggleBar').addEventListener('click', (e) => {
-          if (e.target.id === 'btnToggleTimeline') { toggleTimeline(); return; }
-          toggleTimeline();
-        });
-        document.getElementById('timelineToggleBar').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTimeline(); }
-        });
         document.getElementById('btnQuickJumpOrch').addEventListener('click', () => switchTab('orch'));
 
         // World bindings
@@ -4382,9 +4352,6 @@
       // Init
       initTheme();
       bindEvents();
-      let tlOpen = true;
-      try { const savedTl = localStorage.getItem(TIMELINE_KEY); if (savedTl === '0') tlOpen = false; } catch (e) {}
-      setTimelineOpen(tlOpen);
       renderHeader();
       syncSidebarSubnav();
       renderProgressTab();
