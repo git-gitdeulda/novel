@@ -23,15 +23,8 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
   root.className = 'nw-drive-panel-root';
   root.hidden = !isDriveAuthenticated();
 
-  const toggleBtn = document.createElement('button');
-  toggleBtn.type = 'button';
-  toggleBtn.className = 'nw-drive-panel-toggle';
-  toggleBtn.textContent = 'Drive 작업 파일';
-  toggleBtn.title = 'Google Drive 작업 파일 선택';
-
   const drawer = document.createElement('aside');
   drawer.className = 'nw-drive-panel-drawer';
-  drawer.hidden = true;
 
   const header = document.createElement('div');
   header.className = 'nw-drive-panel-header';
@@ -49,23 +42,16 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
   refreshBtn.textContent = '↻';
   refreshBtn.title = '새로고침';
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'nw-drive-panel-icon-btn';
-  closeBtn.textContent = '✕';
-  closeBtn.title = '닫기';
-
-  actions.append(refreshBtn, closeBtn);
+  actions.append(refreshBtn);
   header.append(title, actions);
 
   const list = document.createElement('div');
   list.className = 'nw-drive-panel-list';
 
   drawer.append(header, list);
-  root.append(toggleBtn, drawer);
+  root.append(drawer);
   container.appendChild(root);
 
-  let isOpen = false;
   let isLoading = false;
 
   const renderFiles = (files: DriveFileMeta[]) => {
@@ -132,25 +118,16 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
     }
   };
 
-  const setOpen = (open: boolean) => {
-    isOpen = open;
-    drawer.hidden = !open;
-    toggleBtn.hidden = open;
-    if (open) {
-      void refresh();
-    }
-  };
-
-  toggleBtn.addEventListener('click', () => setOpen(true));
-  closeBtn.addEventListener('click', () => setOpen(false));
   refreshBtn.addEventListener('click', () => void refresh());
+
+  if (isDriveAuthenticated()) {
+    void refresh();
+  }
 
   const unsubscribe = subscribeDriveAuth((state) => {
     const authed = Boolean(state.accessToken) && !state.expired;
     root.hidden = !authed;
-    if (!authed) {
-      setOpen(false);
-    } else if (isOpen) {
+    if (authed) {
       void refresh();
     }
   });

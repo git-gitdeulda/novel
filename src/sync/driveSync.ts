@@ -3,7 +3,7 @@ import type { PlotState } from '../state/plotStore';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
-const DEFAULT_FILENAME = 'novel-workbench.json';
+const DEFAULT_FILENAME = '무제 프로젝트.json';
 const SYNC_META_KEY = 'novel_sync_meta';
 const DEBOUNCE_MS = 2000;
 

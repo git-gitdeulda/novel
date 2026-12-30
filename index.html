@@ -863,7 +863,7 @@
     /* Main Layout */
     .main {
       width: 100%;
-      max-width: 1160px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 20px 20px 48px;
     }
@@ -1395,8 +1395,27 @@
       background: var(--bg-soft);
       overflow: hidden;
       position: relative;
-      height: 300px;
+      height: 520px;
       touch-action: none;
+    }
+    .bible-chars-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 520px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    #charList.chars-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 1024px) {
+      .bible-chars-layout {
+        grid-template-columns: 1fr;
+      }
+      .rel-graph-wrap {
+        height: 340px;
+      }
     }
     .rel-graph-svg {
       width: 100%;
@@ -1629,9 +1648,10 @@
           <div class="muted">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
           <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
         </div>
-        <div class="grid-2 mb-4" id="charList"></div>
+        <div class="bible-chars-layout">
+          <div class="chars-col" id="charList"></div>
 
-        <div class="card mb-3" id="relGraphCard" style="display:none;">
+          <div class="card mb-3" id="relGraphCard" style="display:none;position:sticky;top:16px;">
           <div class="card-header">
             <div>
               <div class="card-title">인물 관계도</div>
@@ -1662,10 +1682,69 @@
           </div>
           <div class="rel-list" id="relList"></div>
         </div>
+        </div>
       </div>
 
-      <!-- 2. 사건 · 플롯 (전체 4단계 뼈대 + 갈등/왜 싸우는가 + 복선·떡밥 + 챕터·씬 아웃라인) -->
+      <!-- 2. 사건 · 플롯 (챕터·씬 아웃라인 + 복선·떡밥) -->
       <div id="bible-plot" class="bible-panel" style="display:none;">
+        <div class="flex-between mb-3">
+          <div class="muted"><strong>챕터 · 씬 아웃라인</strong> — 씬 순서는 하단 스토리 타임라인 및 원고 컴파일(.txt / .md) 순서와 동일합니다.</div>
+          <button class="btn btn-primary btn-sm" id="btnAddScene">+ 씬 추가</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;" id="sceneList" class="mb-4"></div>
+
+        <div class="card mb-3">
+          <div class="card-header">
+            <div>
+              <div class="card-title">복선 · 떡밥 트래커</div>
+              <div class="card-sub">심어둔 복선의 회수 상태를 추적합니다. 미회수 항목은 플롯 점검(2단계), 초고 구성(4단계), 회차 마감(6단계)에 연동됩니다.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnAddForeshadow">+ 복선 추가</button>
+          </div>
+          <div class="grid-2" id="foreshadowList"></div>
+        </div>
+      </div>
+
+      <!-- 3. 배경 (작품 기본 정보 · 배경 + 전체 4단계 서사 뼈대) -->
+      <div id="bible-world" class="bible-panel" style="display:none;">
+        <div class="card mb-3">
+          <div class="card-header">
+            <div class="card-title">작품 기본 정보 · 배경</div>
+          </div>
+          <div class="grid-2 mb-3">
+            <div>
+              <label class="field-label" for="metaTitle">작품 제목</label>
+              <input class="input" id="metaTitle" />
+            </div>
+            <div>
+              <label class="field-label" for="metaGenre">장르</label>
+              <input class="input" id="metaGenre" placeholder="예: 미스터리 휴먼 드라마" />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="field-label">배경 핵심 요소 <span class="tool-badge tool-gemini" style="margin-left:4px;">프롬프트 투입</span></label>
+            <div class="guided-world-grid">
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">시간</span>
+                <input class="input" id="worldTime" placeholder="계절·시간대·시대적 분위기·마감 기한 등" />
+              </div>
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">공간</span>
+                <input class="input" id="worldSpace" placeholder="닫힌/열린 공간 등 감정을 물리적으로 번역하는 장치" />
+              </div>
+              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
+                <span class="guided-field-tag">규칙과 공기</span>
+                <input class="input" id="worldRulesAir" placeholder="사회적 룰·냄새·소리·조명" />
+              </div>
+            </div>
+            <div class="field-hint" id="worldCompactTok">압축 요약 약 0 tok · 빈 항목은 프롬프트에서 제외됩니다.</div>
+          </div>
+          <div>
+            <label class="field-label" for="worldFull">세계관 아이디어 <span class="badge-excluded">프롬프트 미반영</span></label>
+            <textarea class="textarea" id="worldFull" rows="4" placeholder="자유로운 설정 메모나 아이디어를 적어두세요. 기본 프롬프트에는 포함되지 않아 토큰을 쓰지 않습니다."></textarea>
+          </div>
+        </div>
+
         <div class="card mb-3">
           <div class="card-header">
             <div>
@@ -1701,64 +1780,6 @@
               <label class="field-label" for="worldStakes">왜 싸우는가 (명분 · 대가)</label>
               <input class="input" id="worldStakes" placeholder="각자 물러설 수 없는 이유, 잃게 되는 대가, 숨겨진 명분" />
             </div>
-          </div>
-        </div>
-
-        <div class="card mb-3">
-          <div class="card-header">
-            <div>
-              <div class="card-title">복선 · 떡밥 트래커</div>
-              <div class="card-sub">심어둔 복선의 회수 상태를 추적합니다. 미회수 항목은 플롯 점검(2단계), 초고 구성(4단계), 회차 마감(6단계)에 연동됩니다.</div>
-            </div>
-            <button class="btn btn-primary btn-sm" id="btnAddForeshadow">+ 복선 추가</button>
-          </div>
-          <div class="grid-2" id="foreshadowList"></div>
-        </div>
-
-        <div class="flex-between mb-3">
-          <div class="muted"><strong>챕터 · 씬 아웃라인</strong> — 씬 순서는 하단 스토리 타임라인 및 원고 컴파일(.txt / .md) 순서와 동일합니다.</div>
-          <button class="btn btn-primary btn-sm" id="btnAddScene">+ 씬 추가</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:12px;" id="sceneList"></div>
-      </div>
-
-      <!-- 3. 배경 (시간 / 공간 / 규칙과 공기 + 세계관 아이디어) -->
-      <div id="bible-world" class="bible-panel" style="display:none;">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">작품 기본 정보 · 배경</div>
-          </div>
-          <div class="grid-2 mb-3">
-            <div>
-              <label class="field-label" for="metaTitle">작품 제목</label>
-              <input class="input" id="metaTitle" />
-            </div>
-            <div>
-              <label class="field-label" for="metaGenre">장르</label>
-              <input class="input" id="metaGenre" placeholder="예: 미스터리 휴먼 드라마" />
-            </div>
-          </div>
-          <div class="mb-3">
-            <label class="field-label">배경 핵심 요소 <span class="tool-badge tool-gemini" style="margin-left:4px;">프롬프트 투입</span></label>
-            <div class="guided-world-grid">
-              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
-                <span class="guided-field-tag">시간</span>
-                <input class="input" id="worldTime" placeholder="계절·시간대·시대적 분위기·마감 기한 등" />
-              </div>
-              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
-                <span class="guided-field-tag">공간</span>
-                <input class="input" id="worldSpace" placeholder="닫힌/열린 공간 등 감정을 물리적으로 번역하는 장치" />
-              </div>
-              <div class="guided-field" style="grid-template-columns: 92px minmax(0, 1fr);">
-                <span class="guided-field-tag">규칙과 공기</span>
-                <input class="input" id="worldRulesAir" placeholder="사회적 룰·냄새·소리·조명" />
-              </div>
-            </div>
-            <div class="field-hint" id="worldCompactTok">압축 요약 약 0 tok · 빈 항목은 프롬프트에서 제외됩니다.</div>
-          </div>
-          <div>
-            <label class="field-label" for="worldFull">세계관 아이디어 <span class="badge-excluded">프롬프트 미반영</span></label>
-            <textarea class="textarea" id="worldFull" rows="4" placeholder="자유로운 설정 메모나 아이디어를 적어두세요. 기본 프롬프트에는 포함되지 않아 토큰을 쓰지 않습니다."></textarea>
           </div>
         </div>
       </div>
