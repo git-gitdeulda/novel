@@ -4531,8 +4531,8 @@
           showToast(`설정 글자 수를 ${state.meta.targetChars.toLocaleString()}자로 변경했습니다.`);
         });
 
-        document.getElementById('btnExportTxt').addEventListener('click', () => compileManuscript('txt'));
-        document.getElementById('btnExportMd').addEventListener('click', () => compileManuscript('md'));
+        document.getElementById('btnExportTxt')?.addEventListener('click', () => compileManuscript('txt'));
+        document.getElementById('btnExportMd')?.addEventListener('click', () => compileManuscript('md'));
         document.getElementById('btnResetSample')?.addEventListener('click', () => {
           openModal({
             title: '샘플 프로젝트 다시 불러오기',
