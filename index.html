@@ -4608,12 +4608,16 @@
       }
 
       // Init
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
       initTheme();
       bindEvents();
       renderHeader();
       syncSidebarSubnav();
       renderProgressTab();
       renderBibleTab();
+      window.scrollTo(0, 0);
 
       // Inline project title rename (real-time sync)
       (function initInlineProjectTitleEdit() {
