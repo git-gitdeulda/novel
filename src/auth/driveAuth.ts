@@ -71,6 +71,7 @@ export async function signInWithGoogleDrive(clientId?: string): Promise<DriveAut
             client_id: string;
             scope: string;
             callback: (resp: { access_token?: string; expires_in?: number; error?: string }) => void;
+            error_callback?: (err: { type?: string; message?: string }) => void;
           }) => { requestAccessToken: (opts?: { prompt?: string }) => void };
         };
       };
@@ -87,16 +88,37 @@ export async function signInWithGoogleDrive(clientId?: string): Promise<DriveAut
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('auth_timeout'));
+    }, 60_000);
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      fn();
+    };
+
     const tokenClient = googleObj.accounts!.oauth2!.initTokenClient({
       client_id: resolvedClientId,
       scope: DRIVE_SCOPE,
       callback: (resp) => {
-        if (resp.error || !resp.access_token) {
-          reject(new Error(resp.error || 'Failed to obtain Drive access token.'));
-          return;
-        }
-        setDriveAccessToken(resp.access_token, resp.expires_in ?? 3600);
-        resolve(getDriveAuthState());
+        finish(() => {
+          if (resp.error || !resp.access_token) {
+            reject(new Error(resp.error || 'Failed to obtain Drive access token.'));
+            return;
+          }
+          setDriveAccessToken(resp.access_token, resp.expires_in ?? 3600);
+          resolve(getDriveAuthState());
+        });
+      },
+      error_callback: (err) => {
+        finish(() => {
+          reject(new Error(err.type || err.message || 'auth_cancelled'));
+        });
       },
     });
     tokenClient.requestAccessToken({ prompt: '' });

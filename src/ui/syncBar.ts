@@ -82,8 +82,13 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
       setStatus('syncing', '연결 중…');
       await signInWithGoogleDrive();
       setStatus('synced');
-    } catch {
-      setStatus('expired');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (message === 'auth_timeout') {
+        setStatus('expired', '로그인 시간 초과 · 다시 시도');
+      } else {
+        setStatus('expired', '연결 실패 · 다시 시도');
+      }
     }
   };
 
