@@ -1957,8 +1957,7 @@
             <div class="flex-between mt-2">
               <span class="field-hint" id="planBeatHint">0자 · 0 tok</span>
               <div class="flex-row">
-                <button class="btn btn-sm" id="btnSavePlanBeat">저장</button>
-                <button class="btn btn-sm btn-gemini" id="btnSendPlanToPlot">저장 &amp; 2단계 플롯 점검으로 넘기기 →</button>
+                <button class="btn btn-sm btn-gemini" id="btnSendPlanToPlot">저장 후 다음 단계로 넘기기</button>
               </div>
             </div>
           </div>
@@ -1977,8 +1976,7 @@
             <div class="flex-between mt-2">
               <span class="field-hint" id="plotBeatHint">0자 · 0 tok</span>
               <div class="flex-row">
-                <button class="btn btn-sm" id="btnSavePlotBeat">저장</button>
-                <button class="btn btn-sm btn-gemini" id="btnSendPlotToPickle">저장 &amp; 3단계 자료/구어체 체크로 넘기기 →</button>
+                <button class="btn btn-sm btn-gemini" id="btnSendPlotToPickle">저장 후 다음 단계로 넘기기</button>
               </div>
             </div>
           </div>
@@ -2000,16 +1998,12 @@
             <div class="card-header" style="margin-bottom:8px;">
               <div>
                 <div class="card-title">현재 씬 원고 붙여넣기 / 편집</div>
-                <div class="card-sub" id="orchDraftStats">0자 (공백 제외 0자) · 문체 점수 계산 중</div>
+                <div class="card-sub" id="orchDraftStats">0자 (공백 제외 0자)</div>
               </div>
               <button class="btn btn-sm" id="btnSendToLinter">문체 분석</button>
             </div>
             <textarea class="textarea prose" id="orchDraftInput" rows="10" placeholder="Gemini에서 생성한 초고나 직접 쓴 문단을 붙여넣으세요. 즉시 localStorage에 저장되고 AI 문체 점수가 계산됩니다."></textarea>
-            <div class="flex-between mt-2">
-              <div class="flex-row">
-                <label class="muted" for="orchStatusQuick">상태:</label>
-                <select class="select" id="orchStatusQuick" style="width:auto;padding:5px 9px;font-size:12.5px;"></select>
-              </div>
+            <div class="mt-2" style="display:flex;justify-content:flex-end;">
               <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 & 오늘 집필량 반영</button>
             </div>
           </div>
@@ -3324,12 +3318,9 @@
           activeSceneId = state.scenes[0].id;
         }
         const scene = getScene(activeSceneId);
-        const statusSel = document.getElementById('orchStatusQuick');
-        statusSel.innerHTML = STATUS_ORDER.map(st => `<option value="${st}">${st}</option>`).join('');
 
         if (scene) {
           document.getElementById('orchSceneBreadcrumb').textContent = `${scene.chapter} · ${scene.title}`;
-          statusSel.value = scene.status;
           const pill = document.getElementById('orchSceneStatusPill');
           pill.textContent = scene.status;
           pill.className = 'status-pill ' + (STATUS_CLASS[scene.status] || 'st-idea');
@@ -3341,9 +3332,8 @@
           document.getElementById('orchDraftInput').value = scene.draft || '';
           document.getElementById('orchSummaryInput').value = scene.summary || '';
           document.getElementById('summaryTokenHint').textContent = `요약 토큰: ${estimateTokens(scene.summary || '')} tok`;
-          const a = analyzeProse(scene.draft || '');
           document.getElementById('orchDraftStats').textContent =
-            `${countChars(scene.draft).toLocaleString()}자 (공백 제외 ${countChars(scene.draft, true).toLocaleString()}자) · 문체 ${a.score}점`;
+            `${countChars(scene.draft).toLocaleString()}자 (공백 제외 ${countChars(scene.draft, true).toLocaleString()}자)`;
         }
         renderSidebarSceneTree();
 
@@ -4274,11 +4264,6 @@
             renderSidebarSceneTree();
           }
         });
-        document.getElementById('btnSavePlanBeat').addEventListener('click', () => {
-          saveState();
-          renderTimeline();
-          showToast('1단계 기획 내용을 저장했습니다.');
-        });
         document.getElementById('btnSendPlanToPlot').addEventListener('click', () => {
           saveState();
           renderTimeline();
@@ -4297,11 +4282,6 @@
             renderSidebarSceneTree();
           }
         });
-        document.getElementById('btnSavePlotBeat').addEventListener('click', () => {
-          saveState();
-          renderTimeline();
-          showToast('2단계 플롯 점검 내용을 저장했습니다.');
-        });
         document.getElementById('btnSendPlotToPickle').addEventListener('click', () => {
           saveState();
           renderTimeline();
@@ -4319,25 +4299,11 @@
           if (s) {
             s.draft = e.target.value;
             saveState();
-            const a = analyzeProse(s.draft);
             document.getElementById('orchDraftStats').textContent =
-              `${countChars(s.draft).toLocaleString()}자 (공백 제외 ${countChars(s.draft, true).toLocaleString()}자) · 문체 ${a.score}점`;
+              `${countChars(s.draft).toLocaleString()}자 (공백 제외 ${countChars(s.draft, true).toLocaleString()}자)`;
             updateOrchPrompt();
             renderHeader();
             renderSidebarSceneTree();
-          }
-        });
-        document.getElementById('orchStatusQuick').addEventListener('change', (e) => {
-          const s = getScene(activeSceneId);
-          if (s) {
-            s.status = e.target.value;
-            saveState();
-            const pill = document.getElementById('orchSceneStatusPill');
-            pill.textContent = s.status;
-            pill.className = 'status-pill ' + (STATUS_CLASS[s.status] || 'st-idea');
-            renderSidebarSceneTree();
-            renderTimeline();
-            showToast(`상태를 "${s.status}"(으)로 변경했습니다.`);
           }
         });
         document.getElementById('btnSaveDraftAndLog').addEventListener('click', () => {
