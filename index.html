@@ -1533,14 +1533,6 @@
           </button>
           <div class="side-scene-tree" id="sideOrchSubnav" style="display:none;"></div>
 
-          <button class="side-tab nav-tab" data-tab="linter">
-            <span class="side-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-              <span>AI 문체 감지기</span>
-            </span>
-            <span class="tab-badge warn" id="badgeLintCount">0</span>
-          </button>
-
           <button class="side-tab nav-tab" data-tab="fullview">
             <span class="side-tab-left">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
@@ -1936,13 +1928,6 @@
               <button class="btn btn-sm" id="btnGoLinterFromOrch" style="display:none;">문체 감지기 전체 화면 →</button>
             </div>
           </div>
-          <div id="step5LinterBox" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
-            <div class="flex-between mb-2">
-              <strong style="font-size:13px;">AI 문체 감지기 (현재 씬 초고 진단)</strong>
-              <span class="muted" id="step5LinterSummary" style="font-size:12px;">0건</span>
-            </div>
-            <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;font-size:12.5px;"></div>
-          </div>
         </div>
 
         <!-- Right: Paste-back & Scene Quick Storage -->
@@ -1996,6 +1981,9 @@
               </div>
             </div>
             <textarea class="textarea" id="orchPickleNotes" rows="3" placeholder="예: 1990년대 활판 인쇄소 냄새(등유+송진), 인쇄공들이 쓰는 구어 표현 메모…"></textarea>
+            <div class="mt-2" style="display:flex;justify-content:flex-end;">
+              <button class="btn btn-sm btn-gemini" id="btnSendPickleToDraft">확인 후 넘어가기</button>
+            </div>
           </div>
 
           <div class="card" id="orchDraftCard">
@@ -2008,7 +1996,14 @@
             </div>
             <textarea class="textarea prose" id="orchDraftInput" rows="10" placeholder="Gemini에서 생성한 초고나 직접 쓴 문단을 붙여넣으세요. 즉시 localStorage에 저장되고 AI 문체 점수가 계산됩니다."></textarea>
             <div class="mt-2" style="display:flex;justify-content:flex-end;">
-              <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 & 오늘 집필량 반영</button>
+              <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 및 문체 교정하기</button>
+            </div>
+            <div id="step5LinterBox" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
+              <div class="flex-between mb-2">
+                <strong style="font-size:13px;">AI 문체 감지기 (현재 씬 초고 진단)</strong>
+                <span class="muted" id="step5LinterSummary" style="font-size:12px;font-weight:700;">-</span>
+              </div>
+              <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;font-size:12.5px;"></div>
             </div>
           </div>
 
@@ -3325,6 +3320,33 @@
         });
       }
 
+      function renderStep5Linter(scene) {
+        const step5Box = document.getElementById('step5LinterBox');
+        if (!step5Box) return;
+        step5Box.style.display = activeStep === 5 ? 'block' : 'none';
+        if (activeStep !== 5) return;
+        const draftText = (scene && scene.draft) ? scene.draft.trim() : '';
+        const summaryEl = document.getElementById('step5LinterSummary');
+        const listEl = document.getElementById('step5LinterList');
+        if (!draftText) {
+          summaryEl.textContent = '초고 미입력';
+          listEl.innerHTML = '<div class="muted">초고가 입력되지 않았습니다. 위 입력란에 원고를 입력하면 즉시 문체 점수가 계산됩니다.</div>';
+          return;
+        }
+        const { score, matches } = analyzeProse(scene.draft);
+        summaryEl.textContent = `문체 ${score}점 · ${matches.length}건 감지`;
+        if (!matches.length) {
+          listEl.innerHTML = '<div class="muted">현재 씬 초고에서 감지된 AI 문체/번역투 항목이 없습니다.</div>';
+        } else {
+          listEl.innerHTML = matches.slice(0, 12).map(m => `
+            <div style="padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
+              <strong>${escapeHtml(m.label)}</strong>: <span class="muted">"${escapeHtml(m.text)}"</span>
+              <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(m.tip)}</div>
+            </div>
+          `).join('') + (matches.length > 12 ? `<div class="muted" style="font-size:11.5px;">외 ${matches.length - 12}건 더 있음</div>` : '');
+        }
+      }
+
       function renderOrchTab() {
         if (!state.scenes.some(s => s.id === activeSceneId) && state.scenes[0]) {
           activeSceneId = state.scenes[0].id;
@@ -3384,33 +3406,12 @@
         badge.className = 'tool-badge tool-' + stepMeta.tool;
         const copyBtn = document.getElementById('btnCopyPrompt');
         copyBtn.className = 'btn ' + (stepMeta.tool === 'pickle' ? 'btn-pickle' : 'btn-gemini');
-        document.getElementById('btnGoLinterFromOrch').style.display = activeStep === 5 ? 'inline-flex' : 'none';
-        const step5Box = document.getElementById('step5LinterBox');
-        if (step5Box) {
-          step5Box.style.display = activeStep === 5 ? 'block' : 'none';
-          if (activeStep === 5) {
-            const draftText = (scene && scene.draft) ? scene.draft.trim() : '';
-            const summaryEl = document.getElementById('step5LinterSummary');
-            const listEl = document.getElementById('step5LinterList');
-            if (!draftText) {
-              summaryEl.textContent = '초고 미입력';
-              listEl.innerHTML = '<div class="muted">초고가 입력되지 않았습니다. 먼저 초고를 작성하거나 오른쪽 초고 입력란에 입력해주세요.</div>';
-            } else {
-              const { matches } = analyzeProse(scene.draft);
-              summaryEl.textContent = `${matches.length}건 감지`;
-              if (!matches.length) {
-                listEl.innerHTML = '<div class="muted">현재 씬 초고에서 감지된 AI 문체/번역투 항목이 없습니다.</div>';
-              } else {
-                listEl.innerHTML = matches.slice(0, 12).map(m => `
-                  <div style="padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-                    <strong>${escapeHtml(m.label)}</strong>: <span class="muted">"${escapeHtml(m.text)}"</span>
-                    <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(m.tip)}</div>
-                  </div>
-                `).join('') + (matches.length > 12 ? `<div class="muted" style="font-size:11.5px;">외 ${matches.length - 12}건 더 있음 ("문체 감지기 전체 화면"에서 확인)</div>` : '');
-              }
-            }
-          }
+        document.getElementById('btnGoLinterFromOrch').style.display = 'none';
+        const draftActionBtn = document.getElementById('btnSaveDraftAndLog');
+        if (draftActionBtn) {
+          draftActionBtn.textContent = activeStep === 4 ? '저장 및 문체 교정하기' : '저장 & 오늘 집필량 반영';
         }
+        renderStep5Linter(scene);
 
         const isStep1 = activeStep === 1;
         const isStep2 = activeStep === 2;
@@ -4151,7 +4152,7 @@
 
         const renderList = () => {
           const onlyDone = onlyDoneEl && onlyDoneEl.checked;
-          const scenes = (state.scenes || []).filter(s => !onlyDone || s.status === '완료' || s.status === '탈고');
+          const scenes = (state.scenes || []).filter(s => !onlyDone || s.styleChecked || s.status === '완료' || s.status === '탈고');
           if (!scenes.length) {
             listEl.innerHTML = '<div class="empty-state">표시할 씬 원고가 없습니다.</div>';
             return;
@@ -4175,7 +4176,7 @@
           copyBtn.dataset.bound = '1';
           copyBtn.addEventListener('click', () => {
             const onlyDone = onlyDoneEl && onlyDoneEl.checked;
-            const scenes = (state.scenes || []).filter(s => !onlyDone || s.status === '완료' || s.status === '탈고');
+            const scenes = (state.scenes || []).filter(s => !onlyDone || s.styleChecked || s.status === '완료' || s.status === '탈고');
             const text = scenes.map((s, idx) => `[${s.chapter || `${idx + 1}장`} · ${s.title || '제목 없음'}]\n\n${s.draft || ''}`).join('\n\n---\n\n');
             copyText(text, '전체 원고를 복사했습니다.');
           });
@@ -4313,6 +4314,13 @@
           const s = getScene(activeSceneId);
           if (s) { s.pickleNote = e.target.value; saveState(); updateOrchPrompt(); renderSidebarSceneTree(); }
         });
+        document.getElementById('btnSendPickleToDraft').addEventListener('click', () => {
+          saveState();
+          activeStep = 4;
+          syncSidebarSubnav();
+          renderOrchTab();
+          showToast('4단계 초고 구성으로 이동했습니다.');
+        });
         document.getElementById('orchDraftInput').addEventListener('input', (e) => {
           const s = getScene(activeSceneId);
           if (s) {
@@ -4323,17 +4331,27 @@
             updateOrchPrompt();
             renderHeader();
             renderSidebarSceneTree();
+            if (activeStep === 5) renderStep5Linter(s);
           }
         });
         document.getElementById('btnSaveDraftAndLog').addEventListener('click', () => {
           const s = getScene(activeSceneId);
           if (!s) return;
+          if (activeStep === 4) {
+            saveState();
+            activeStep = 5;
+            syncSidebarSubnav();
+            renderOrchTab();
+            showToast('초고를 저장하고 5단계 문체 교정으로 이동했습니다.');
+            return;
+          }
           const added = Math.max(0, countChars(s.draft || ''));
           const todayKey = getTodayKey();
           state.dailyLogs[todayKey] = Math.max(Number(state.dailyLogs[todayKey]) || 0, Math.min(added, (Number(state.dailyLogs[todayKey]) || 0) + 100));
+          s.styleChecked = true;
           saveState();
           renderHeader();
-          showToast('초고와 오늘 집필 기록을 저장했습니다.');
+          showToast('문체 교정 및 오늘 집필 기록을 저장했습니다.');
         });
         document.getElementById('orchSummaryInput').addEventListener('input', (e) => {
           const s = getScene(activeSceneId);
