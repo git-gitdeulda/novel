@@ -942,8 +942,12 @@
     @media (max-width: 900px) {
       .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    .stepper-after { display: none; }
     @media (max-width: 500px) {
       .stepper { grid-template-columns: 1fr; }
+      .stepper-after { display: grid; margin-top: 16px; margin-bottom: 0; }
+      .stepper .step-btn.is-after-active { display: none; }
+      .stepper-after .step-btn:not(.is-after-active) { display: none; }
     }
     .step-btn {
       text-align: left;
@@ -2023,6 +2027,8 @@
           </div>
         </div>
       </div>
+
+      <div class="stepper stepper-after" id="stepBarAfter"></div>
     </section>
 
     <!-- TAB 4: 전체 글 보기 -->
@@ -2043,6 +2049,8 @@
         </div>
         <div id="fullviewList" style="display:flex;flex-direction:column;gap:18px;"></div>
       </div>
+
+      <div class="stepper stepper-after" id="stepBarAfter"></div>
     </section>
 
     <!-- TAB 3: AI STYLE LINTER -->
@@ -2139,6 +2147,8 @@
           </div>
         </div>
       </div>
+
+      <div class="stepper stepper-after" id="stepBarAfter"></div>
     </section>
 
     <!-- TAB 4: 전체 글 보기 -->
@@ -2159,6 +2169,8 @@
         </div>
         <div id="fullviewList" style="display:flex;flex-direction:column;gap:18px;"></div>
       </div>
+
+      <div class="stepper stepper-after" id="stepBarAfter"></div>
     </section>
 
       </main>
@@ -3338,9 +3350,8 @@
         renderSidebarSceneTree();
 
         // Stepper
-        const stepBar = document.getElementById('stepBar');
-        stepBar.innerHTML = STEPS.map(st => `
-          <button class="step-btn ${st.id === activeStep ? 'active is-' + st.tool : ''}" data-step="${st.id}">
+        const renderStepBtns = () => STEPS.map(st => `
+          <button class="step-btn ${st.id === activeStep ? 'active is-' + st.tool : ''} ${st.id > activeStep ? 'is-after-active' : ''}" data-step="${st.id}">
             <div class="step-top">
               <span class="step-num">STEP ${st.id}</span>
             </div>
@@ -3348,11 +3359,19 @@
             <div class="step-desc">${st.tool === 'pickle' ? '0 토큰 보조' : '압축 투입'}</div>
           </button>
         `).join('');
-        stepBar.querySelectorAll('.step-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            activeStep = Number(btn.dataset.step);
-            syncSidebarSubnav();
-            renderOrchTab();
+        const stepBar = document.getElementById('stepBar');
+        const stepBarAfter = document.getElementById('stepBarAfter');
+        const stepHtml = renderStepBtns();
+        stepBar.innerHTML = stepHtml;
+        stepBarAfter.innerHTML = stepHtml;
+        stepBarAfter.hidden = activeStep >= STEPS.length;
+        [stepBar, stepBarAfter].forEach(bar => {
+          bar.querySelectorAll('.step-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeStep = Number(btn.dataset.step);
+              syncSidebarSubnav();
+              renderOrchTab();
+            });
           });
         });
 
