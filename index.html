@@ -1591,10 +1591,9 @@
       touch-action: none;
     }
     .bible-chars-layout {
-      display: grid;
-      grid-template-columns: minmax(420px, 520px) minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
       gap: 16px;
-      align-items: start;
     }
     #charList.chars-col {
       display: flex;
@@ -1865,9 +1864,7 @@
           <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
         </div>
         <div class="bible-chars-layout">
-          <div class="chars-col" id="charList"></div>
-
-          <div class="card mb-3" id="relGraphCard" style="display:none;position:sticky;top:16px;">
+          <div class="card mb-3" id="relGraphCard" style="display:none;">
           <div class="card-header">
             <div>
               <div class="card-title">인물 관계도</div>
@@ -1907,6 +1904,7 @@
           </div>
           <div class="rel-list" id="relList"></div>
         </div>
+          <div class="chars-col" id="charList"></div>
         </div>
       </div>
 
@@ -4136,6 +4134,7 @@
             return `
             <div class="item-card" data-cid="${c.id}">
               <div class="item-card-top">
+                <button type="button" class="btn btn-sm char-collapse-btn" data-toggle-char-card="${c.id}" title="접기/펼치기" style="padding:4px 8px;flex-shrink:0;">▾</button>
                 <div style="flex:1;">
                   <div class="grid-2" style="gap:8px;">
                     <input class="input" data-field="name" value="${escapeHtml(c.name)}" placeholder="이름" style="font-weight:700;" />
@@ -4144,22 +4143,23 @@
                 </div>
                 <button class="btn btn-danger btn-sm" data-del-char="${c.id}">삭제</button>
               </div>
+              <div class="char-card-body" data-char-body="${c.id}">
               <div class="char-core-grid">
                 <div>
                   <label class="field-label">근원적 결핍 (Need)</label>
-                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="핵심 결핍 1줄" />
+                  <textarea class="textarea" rows="2" data-field="need" placeholder="핵심 결핍">${escapeHtml(c.need || '')}</textarea>
                 </div>
                 <div>
                   <label class="field-label">표면적 욕망 (Want)</label>
-                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="원하는 목표 1줄" />
+                  <textarea class="textarea" rows="2" data-field="want" placeholder="원하는 목표">${escapeHtml(c.want || '')}</textarea>
                 </div>
                 <div>
                   <label class="field-label">약점과 모순 (Flaw)</label>
-                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="내적 약점·모순 1줄" />
+                  <textarea class="textarea" rows="2" data-field="flaw" placeholder="내적 약점·모순">${escapeHtml(c.flaw || '')}</textarea>
                 </div>
                 <div>
                   <label class="field-label">대립축 (인물·가치)</label>
-                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="부딪히는 인물·가치 1줄" />
+                  <textarea class="textarea" rows="2" data-field="conflictAxis" placeholder="부딪히는 인물·가치">${escapeHtml(c.conflictAxis || '')}</textarea>
                 </div>
               </div>
               <details class="char-deep-details"${hasDeep ? ' open' : ''}>
@@ -4201,6 +4201,7 @@
                 <label class="field-label">작가용 자유 메모 <span class="badge-excluded">프롬프트 미반영</span></label>
                 <textarea class="textarea" data-field="full" rows="2" placeholder="초안 아이디어, 구버전 설정, 배경 근거 (AI 프롬프트 미투입)">${escapeHtml(c.full || '')}</textarea>
               </div>
+              </div>
             </div>
           `;
           }).join('');
@@ -4224,6 +4225,16 @@
                   if (el.dataset.field === 'name' || el.dataset.field === 'role') renderRelationshipGraph();
                 }
               });
+            });
+          });
+          charList.querySelectorAll('[data-toggle-char-card]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const cid = btn.dataset.toggleCharCard;
+              const body = charList.querySelector(`[data-char-body="${cid}"]`);
+              if (!body) return;
+              const isCollapsed = body.style.display === 'none';
+              body.style.display = isCollapsed ? '' : 'none';
+              btn.textContent = isCollapsed ? '▾' : '▸';
             });
           });
           charList.querySelectorAll('[data-del-char]').forEach(btn => {
