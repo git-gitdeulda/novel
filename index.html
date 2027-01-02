@@ -1512,7 +1512,7 @@
     /* Character Card Deep Profile & Core Grid */
     .char-core-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
     .char-core-grid .field-label,
@@ -1685,10 +1685,16 @@
       font-family: var(--font-sans);
     }
     .rel-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
       margin-top: 10px;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .rel-list {
+        grid-template-columns: 1fr;
+      }
     }
     .rel-row {
       display: flex;
