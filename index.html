@@ -1891,7 +1891,7 @@
           </div>
           <div class="flex-row mt-3" style="flex-wrap:wrap;gap:6px;">
             <select class="select" id="relFromSelect" style="width:auto;min-width:100px;"></select>
-            <button type="button" class="btn btn-sm" id="relDirToggle" data-dir="both" title="클릭하여 단방향/양방향 전환">↔ 양방향</button>
+            <button type="button" class="btn btn-sm" id="relDirToggle" data-dir="to" title="클릭하여 단방향/양방향 전환">→ 일방향</button>
             <select class="select" id="relToSelect" style="width:auto;min-width:100px;"></select>
             <select class="select" id="relVisibilitySelect" style="width:auto;min-width:96px;" title="공개/이면 관계 구분">
               <option value="public">공개 (실선)</option>
@@ -3968,21 +3968,57 @@
           });
         });
 
-        // Relationship list below graph
+        // Relationship list below graph: per-pair two unidirectional inputs by default
         const listEl = document.getElementById('relList');
         const nameOf = (id) => (state.characters.find(c => c.id === id) || {}).name || '?';
-        if (!activeRels.length) {
-          listEl.innerHTML = '<div class="muted" style="font-size:12px;">아직 등록된 관계가 없습니다. 위에서 두 인물을 선택해 관계를 추가해 보세요.</div>';
+        const intNames = { 1: '약', 2: '중', 3: '강' };
+        const chars = state.characters || [];
+        if (chars.length < 2) {
+          listEl.innerHTML = '<div class="muted" style="font-size:12px;">인물이 2명 이상일 때 인물별 양방향(일방향 2개) 관계 라벨을 입력할 수 있습니다.</div>';
         } else {
-          const intNames = { 1: '약', 2: '중', 3: '강' };
-          listEl.innerHTML = activeRels.map(r => {
+          const pairRowsHtml = [];
+          for (let i = 0; i < chars.length; i++) {
+            for (let j = i + 1; j < chars.length; j++) {
+              const c1 = chars[i];
+              const c2 = chars[j];
+              const renderDirRow = (fromChar, toChar) => {
+                const rel = activeRels.find(r => r.from === fromChar.id && r.to === toChar.id && r.dir === 'to');
+                const isHidden = rel ? rel.visibility === 'hidden' : false;
+                const intensity = rel && [1, 2, 3].includes(Number(rel.intensity)) ? Number(rel.intensity) : 2;
+                return `
+                  <div class="rel-row" style="gap:8px;">
+                    <div style="display:flex;align-items:center;gap:6px;min-width:130px;flex-shrink:0;">
+                      <strong>${escapeHtml(fromChar.name)}</strong>
+                      <span class="muted">→</span>
+                      <strong>${escapeHtml(toChar.name)}</strong>
+                    </div>
+                    <input class="input rel-pair-input" style="flex:1;min-width:120px;padding:4px 8px;font-size:12.5px;" data-rel-from="${fromChar.id}" data-rel-to="${toChar.id}" value="${rel ? escapeHtml(rel.label) : ''}" placeholder="관계 라벨 입력 (예: 의심, 조력)" />
+                    ${rel ? `
+                      <button type="button" class="rel-attr-btn${isHidden ? ' is-hidden' : ''}" data-toggle-rel-vis="${rel.id}" title="클릭하여 공개/이면 전환">${isHidden ? '이면' : '공개'}</button>
+                      <button type="button" class="rel-attr-btn${intensity === 3 ? ' is-strong' : ''}" data-cycle-rel-int="${rel.id}" title="클릭하여 강도(약/중/강) 전환">강도:${intNames[intensity]}</button>
+                      <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11.5px;" data-del-rel="${rel.id}">삭제</button>
+                    ` : ''}
+                  </div>
+                `;
+              };
+              pairRowsHtml.push(`
+                <div style="border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:4px;">
+                  ${renderDirRow(c1, c2)}
+                  ${renderDirRow(c2, c1)}
+                </div>
+              `);
+            }
+          }
+
+          const legacyBothRels = activeRels.filter(r => r.dir === 'both');
+          const legacyHtml = legacyBothRels.map(r => {
             const isHidden = r.visibility === 'hidden';
             const intensity = [1, 2, 3].includes(Number(r.intensity)) ? Number(r.intensity) : 2;
             return `
             <div class="rel-row">
               <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
                 <strong>${escapeHtml(nameOf(r.from))}</strong>
-                <span class="muted" style="margin:0 6px;">${r.dir === 'to' ? '→' : '↔'}</span>
+                <span class="muted" style="margin:0 6px;">↔</span>
                 <strong>${escapeHtml(nameOf(r.to))}</strong>
                 <span class="tool-badge tool-gemini" style="margin-left:8px;">${escapeHtml(r.label)}</span>
                 <button type="button" class="rel-attr-btn${isHidden ? ' is-hidden' : ''}" data-toggle-rel-vis="${r.id}" title="클릭하여 공개/이면 전환">${isHidden ? '이면' : '공개'}</button>
@@ -3992,6 +4028,39 @@
             </div>
           `;
           }).join('');
+
+          listEl.innerHTML = pairRowsHtml.join('') + legacyHtml;
+
+          listEl.querySelectorAll('.rel-pair-input').forEach(inp => {
+            const commitPairRel = () => {
+              const from = inp.dataset.relFrom;
+              const to = inp.dataset.relTo;
+              const val = inp.value.trim();
+              const existing = (state.relationships || []).find(r => r.from === from && r.to === to && r.dir === 'to');
+              if (val) {
+                if (existing) {
+                  if (existing.label === val) return;
+                  existing.label = val;
+                } else {
+                  if (!state.relationships) state.relationships = [];
+                  state.relationships.push({ id: uid('r'), from, to, dir: 'to', label: val, visibility: 'public', intensity: 2 });
+                }
+              } else if (existing) {
+                state.relationships = state.relationships.filter(r => r.id !== existing.id);
+              } else {
+                return;
+              }
+              saveState();
+              renderRelationshipGraph();
+            };
+            inp.addEventListener('change', commitPairRel);
+            inp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                inp.blur();
+              }
+            });
+          });
           listEl.querySelectorAll('[data-toggle-rel-vis]').forEach(btn => {
             btn.addEventListener('click', () => {
               const rel = (state.relationships || []).find(x => x.id === btn.dataset.toggleRelVis);
