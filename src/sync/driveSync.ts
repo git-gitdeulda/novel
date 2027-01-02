@@ -316,26 +316,9 @@ export function saveDriveJsonNow(
 
 async function performSaveDriveJsonNow(
   state: PlotState,
-  options: { force?: boolean } = {},
+  _options: { force?: boolean } = {},
 ): Promise<{ status: SyncStatus; modifiedTime: string | null }> {
   const file = await findOrCreateDriveFile(getSyncFilename(state));
-  const meta = readSyncMeta();
-
-  if (!options.force) {
-    const metaRes = await driveFetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
-      headers: authHeaders(),
-    });
-    if (!metaRes.ok) throw new DriveApiError(`Drive conflict check failed: ${metaRes.status}`, metaRes.status);
-    const remoteMeta = (await metaRes.json()) as DriveFileMeta;
-
-    if (
-      meta.lastSyncedModifiedTime &&
-      remoteMeta.modifiedTime &&
-      remoteMeta.modifiedTime !== meta.lastSyncedModifiedTime
-    ) {
-      return { status: 'conflict', modifiedTime: remoteMeta.modifiedTime };
-    }
-  }
 
   activeAbortController = new AbortController();
   const uploadRes = await driveFetch(`${DRIVE_UPLOAD_API}/${file.id}?uploadType=media&fields=id,modifiedTime`, {
