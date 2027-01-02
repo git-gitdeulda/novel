@@ -1596,9 +1596,15 @@
       gap: 16px;
     }
     #charList.chars-col {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      #charList.chars-col {
+        grid-template-columns: 1fr;
+      }
     }
     @media (max-width: 1024px) {
       .bible-chars-layout {
