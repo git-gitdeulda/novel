@@ -4266,11 +4266,6 @@
             <div class="item-card" data-fid="${f.id}">
               <div class="item-card-top">
                 <input class="input" data-field="title" value="${escapeHtml(f.title)}" placeholder="복선 제목" style="font-weight:700;" />
-                <select class="select" data-field="status" style="width:auto;">
-                  <option ${f.status === '심음' ? 'selected' : ''}>심음</option>
-                  <option ${f.status === '진행' ? 'selected' : ''}>진행</option>
-                  <option ${f.status === '회수' ? 'selected' : ''}>회수</option>
-                </select>
                 <button class="btn btn-danger btn-sm" data-del-fs="${f.id}">삭제</button>
               </div>
               <div class="grid-2" style="gap:8px;">
