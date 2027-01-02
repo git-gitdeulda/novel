@@ -235,6 +235,10 @@ export async function initialConnectSync(
   applyRemote: (data: PlotState) => void,
 ): Promise<SyncStatus> {
   await deleteLegacyWorkbenchFiles().catch(() => {});
+  const meta = readSyncMeta();
+  if (meta.fileId) {
+    return 'synced';
+  }
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   if (!isLocalEmpty) {
     // 로그인 시 로컬 작업 내용이 있으면 기존 드라이브 파일과 충돌을 일으키거나 덮어쓰지 않고
