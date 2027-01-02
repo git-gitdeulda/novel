@@ -1067,6 +1067,99 @@
     .chip-toggle.filter-emotion.on { background: var(--hl-emotion-bd); border-color: var(--hl-emotion-bd); color: #fff; }
     .chip-toggle.filter-custom.on { background: var(--hl-custom-bd); border-color: var(--hl-custom-bd); color: #fff; }
 
+    /* Step 5 Side-by-Side Comparison */
+    .step5-compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .step5-compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .step5-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .step5-pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step5-score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+    }
+    .step5-score-badge.score-good { color: #059669; border-color: #10b981; background: rgba(16, 185, 129, 0.12); }
+    .step5-score-badge.score-warn { color: #d97706; border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+    .step5-score-badge.score-bad { color: #e11d48; border-color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    .step5-hl-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .step5-hl-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .step5-hl-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .step5-hl-mark {
+      padding: 1px 3px;
+      border-radius: 3px;
+      border-bottom: 2px solid transparent;
+      font-weight: 500;
+    }
+    .step5-hl-mark.hl-trans { background: var(--hl-trans-bg); border-bottom-color: var(--hl-trans-bd); }
+    .step5-hl-mark.hl-cliche { background: var(--hl-cliche-bg); border-bottom-color: var(--hl-cliche-bd); }
+    .step5-hl-mark.hl-emotion { background: var(--hl-emotion-bg); border-bottom-color: var(--hl-emotion-bd); }
+    .step5-hl-mark.hl-custom { background: var(--hl-custom-bg); border-bottom-color: var(--hl-custom-bd); }
+    .step5-det-card {
+      padding: 8px 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border);
+      border-radius: 6px;
+    }
+    .step5-det-card.cat-trans { border-left-color: var(--hl-trans-bd); }
+    .step5-det-card.cat-cliche { border-left-color: var(--hl-cliche-bd); }
+    .step5-det-card.cat-emotion { border-left-color: var(--hl-emotion-bd); }
+    .step5-det-card.cat-custom { border-left-color: var(--hl-custom-bd); }
+    .step5-det-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .step5-det-badge.cat-trans { background: var(--hl-trans-bg); color: var(--hl-trans-bd); }
+    .step5-det-badge.cat-cliche { background: var(--hl-cliche-bg); color: var(--hl-cliche-bd); }
+    .step5-det-badge.cat-emotion { background: var(--hl-emotion-bg); color: var(--hl-emotion-bd); }
+    .step5-det-badge.cat-custom { background: var(--hl-custom-bg); color: var(--hl-custom-bd); }
+
     /* Highlighted Prose Preview */
     .hl-preview {
       font-family: var(--font-serif);
@@ -2119,21 +2212,41 @@
           <div class="card" id="orchDraftCard">
             <div class="card-header" style="margin-bottom:8px;">
               <div>
-                <div class="card-title">현재 씬 원고 붙여넣기 / 편집</div>
+                <div class="card-title" id="orchDraftCardTitle">현재 씬 원고 붙여넣기 / 편집</div>
                 <div class="card-sub" id="orchDraftStats">0자 (공백 제외 0자)</div>
               </div>
               <button class="btn btn-sm" id="btnSendToLinter">문체 분석</button>
             </div>
-            <textarea class="textarea prose" id="orchDraftInput" rows="10" placeholder="Gemini에서 생성한 초고나 직접 쓴 문단을 붙여넣으세요. 즉시 localStorage에 저장되고 AI 문체 점수가 계산됩니다."></textarea>
-            <div class="mt-2" style="display:flex;justify-content:flex-end;">
-              <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 및 문체 교정하기</button>
-            </div>
-            <div id="step5LinterBox" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
-              <div class="flex-between mb-2">
-                <strong style="font-size:13px;">AI 문체 감지기 (현재 씬 초고 진단)</strong>
-                <span class="muted" id="step5LinterSummary" style="font-size:12px;font-weight:700;">-</span>
+            <div id="orchDraftCompareWrap">
+              <div class="step5-pane" id="step5LeftPane" style="display:none;">
+                <div class="step5-pane-header">
+                  <strong style="font-size:13px;">4단계 초고 (감지 하이라이트)</strong>
+                  <div class="step5-hl-legend">
+                    <span class="step5-hl-legend-item"><span class="step5-hl-dot" style="background:var(--hl-trans-bd);"></span>번역투</span>
+                    <span class="step5-hl-legend-item"><span class="step5-hl-dot" style="background:var(--hl-cliche-bd);"></span>상투어</span>
+                    <span class="step5-hl-legend-item"><span class="step5-hl-dot" style="background:var(--hl-emotion-bd);"></span>감정과잉</span>
+                    <span class="step5-hl-legend-item"><span class="step5-hl-dot" style="background:var(--hl-custom-bd);"></span>금지어</span>
+                  </div>
+                </div>
+                <div class="hl-preview" id="step5HighlightedDraft" style="max-height:300px;overflow-y:auto;"></div>
+                <div id="step5LinterBox" style="padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
+                  <div class="flex-between mb-2">
+                    <strong style="font-size:13px;">AI 문체 감지기 (4단계 초고 진단)</strong>
+                    <span class="step5-score-badge" id="step5LinterSummary">-</span>
+                  </div>
+                  <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;font-size:12.5px;"></div>
+                </div>
               </div>
-              <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;font-size:12.5px;"></div>
+              <div class="step5-pane" id="step5RightPane">
+                <div class="step5-pane-header" id="step5RightHeader" style="display:none;">
+                  <strong style="font-size:13px;">교정 원고 붙여넣기 / 편집</strong>
+                  <span class="muted" style="font-size:11.5px;">수정본을 입력하면 즉시 저장됩니다</span>
+                </div>
+                <textarea class="textarea prose" id="orchDraftInput" rows="10" placeholder="Gemini에서 생성한 초고나 직접 쓴 문단을 붙여넣으세요. 즉시 localStorage에 저장되고 AI 문체 점수가 계산됩니다."></textarea>
+                <div class="mt-2" style="display:flex;justify-content:flex-end;">
+                  <button class="btn btn-sm btn-primary" id="btnSaveDraftAndLog">저장 및 문체 교정하기</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3460,29 +3573,69 @@
       }
 
       function renderStep5Linter(scene) {
-        const step5Box = document.getElementById('step5LinterBox');
-        if (!step5Box) return;
-        step5Box.style.display = activeStep === 5 ? 'block' : 'none';
-        if (activeStep !== 5) return;
-        const draftText = (scene && scene.draft) ? scene.draft.trim() : '';
+        const wrap = document.getElementById('orchDraftCompareWrap');
+        const leftPane = document.getElementById('step5LeftPane');
+        const rightHeader = document.getElementById('step5RightHeader');
+        const draftInput = document.getElementById('orchDraftInput');
+        const cardTitle = document.getElementById('orchDraftCardTitle');
+        const isStep5 = activeStep === 5;
+        if (wrap) wrap.className = isStep5 ? 'step5-compare-grid' : '';
+        if (leftPane) leftPane.style.display = isStep5 ? 'flex' : 'none';
+        if (rightHeader) rightHeader.style.display = isStep5 ? 'flex' : 'none';
+        if (draftInput) draftInput.rows = isStep5 ? 18 : 10;
+        if (cardTitle) cardTitle.textContent = isStep5 ? '문체 교정 · 초고 vs 교정 원고 비교' : '현재 씬 원고 붙여넣기 / 편집';
+        if (!isStep5) return;
+
+        const sourceDraft = (scene && typeof scene.step4Draft === 'string' && scene.step4Draft.trim())
+          ? scene.step4Draft
+          : (scene && scene.draft ? scene.draft : '');
+        const draftText = sourceDraft.trim();
+        const hlEl = document.getElementById('step5HighlightedDraft');
         const summaryEl = document.getElementById('step5LinterSummary');
         const listEl = document.getElementById('step5LinterList');
+        const CAT_NAMES = { trans: '번역투', cliche: '상투어', emotion: '감정과잉', custom: '금지어' };
+
         if (!draftText) {
+          summaryEl.className = 'step5-score-badge';
           summaryEl.textContent = '초고 미입력';
-          listEl.innerHTML = '<div class="muted">초고가 입력되지 않았습니다. 위 입력란에 원고를 입력하면 즉시 문체 점수가 계산됩니다.</div>';
+          if (hlEl) hlEl.innerHTML = '<span class="muted">4단계에서 초고를 작성한 뒤 &ldquo;저장 및 문체 교정하기&rdquo;를 누르면 이곳에 유형별 하이라이트와 함께 표시됩니다.</span>';
+          listEl.innerHTML = '<div class="muted">초고가 입력되지 않았습니다.</div>';
           return;
         }
-        const { score, matches } = analyzeProse(scene.draft);
+
+        const { score, matches } = analyzeProse(sourceDraft);
+        const scoreCls = score >= 85 ? 'score-good' : (score >= 65 ? 'score-warn' : 'score-bad');
+        summaryEl.className = `step5-score-badge ${scoreCls}`;
         summaryEl.textContent = `문체 ${score}점 · ${matches.length}건 감지`;
+
+        if (hlEl) {
+          const sorted = [...matches].sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+          let html = '';
+          let cursor = 0;
+          sorted.forEach(m => {
+            if (m.start < cursor) return;
+            if (m.start > cursor) html += escapeHtml(sourceDraft.slice(cursor, m.start));
+            const cat = m.cat || 'trans';
+            html += `<span class="step5-hl-mark hl-${cat}" title="${escapeHtml(m.label)}: ${escapeHtml(m.tip)}">${escapeHtml(sourceDraft.slice(m.start, m.end))}</span>`;
+            cursor = m.end;
+          });
+          if (cursor < sourceDraft.length) html += escapeHtml(sourceDraft.slice(cursor));
+          hlEl.innerHTML = html;
+        }
+
         if (!matches.length) {
-          listEl.innerHTML = '<div class="muted">현재 씬 초고에서 감지된 AI 문체/번역투 항목이 없습니다.</div>';
+          listEl.innerHTML = '<div class="muted">4단계 초고에서 감지된 AI 문체/번역투 항목이 없습니다.</div>';
         } else {
-          listEl.innerHTML = matches.slice(0, 12).map(m => `
-            <div style="padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-              <strong>${escapeHtml(m.label)}</strong>: <span class="muted">"${escapeHtml(m.text)}"</span>
-              <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(m.tip)}</div>
-            </div>
-          `).join('') + (matches.length > 12 ? `<div class="muted" style="font-size:11.5px;">외 ${matches.length - 12}건 더 있음</div>` : '');
+          listEl.innerHTML = matches.slice(0, 15).map(m => {
+            const cat = m.cat || 'trans';
+            const catName = CAT_NAMES[cat] || '감지';
+            return `
+              <div class="step5-det-card cat-${cat}">
+                <div><span class="step5-det-badge cat-${cat}">${catName}</span><strong>${escapeHtml(m.label)}</strong>: <span class="muted">"${escapeHtml(m.text)}"</span></div>
+                <div class="muted" style="font-size:11.5px;margin-top:3px;">${escapeHtml(m.tip)}</div>
+              </div>
+            `;
+          }).join('') + (matches.length > 15 ? `<div class="muted" style="font-size:11.5px;">외 ${matches.length - 15}건 더 있음</div>` : '');
         }
       }
 
@@ -4570,6 +4723,7 @@
           const s = getScene(activeSceneId);
           if (!s) return;
           if (activeStep === 4) {
+            s.step4Draft = s.draft || '';
             saveState();
             activeStep = 5;
             syncSidebarSubnav();
