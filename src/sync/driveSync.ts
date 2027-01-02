@@ -23,6 +23,8 @@ interface SyncMeta {
 
 let debounceTimer: number | null = null;
 let activeAbortController: AbortController | null = null;
+let pendingSaveTask: (() => Promise<void>) | null = null;
+let saveQueue: Promise<unknown> = Promise.resolve();
 
 function readSyncMeta(): SyncMeta {
   try {
@@ -284,6 +286,7 @@ export async function listDriveFiles(): Promise<DriveFileMeta[]> {
 }
 
 export async function selectDriveFile(fileId: string): Promise<PlotState | null> {
+  await flushPendingDriveSave();
   const { data } = await loadDriveJson(fileId);
   return data;
 }
@@ -302,7 +305,16 @@ export async function deleteDriveFile(fileId: string): Promise<void> {
   }
 }
 
-export async function saveDriveJsonNow(
+export function saveDriveJsonNow(
+  state: PlotState,
+  options: { force?: boolean } = {},
+): Promise<{ status: SyncStatus; modifiedTime: string | null }> {
+  const run = saveQueue.catch(() => undefined).then(() => performSaveDriveJsonNow(state, options));
+  saveQueue = run;
+  return run;
+}
+
+async function performSaveDriveJsonNow(
   state: PlotState,
   options: { force?: boolean } = {},
 ): Promise<{ status: SyncStatus; modifiedTime: string | null }> {
@@ -377,6 +389,19 @@ export async function resolveConflictSaveCopyAndLoadRemote(state: PlotState): Pr
   return resolveConflictUseRemote();
 }
 
+export async function flushPendingDriveSave(): Promise<void> {
+  if (debounceTimer !== null) {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = null;
+    const task = pendingSaveTask;
+    pendingSaveTask = null;
+    if (task) {
+      await task();
+    }
+  }
+  await saveQueue.catch(() => undefined);
+}
+
 export function scheduleDriveSave(
   getState: () => PlotState,
   onStatus?: (status: SyncStatus) => void,
@@ -384,8 +409,7 @@ export function scheduleDriveSave(
   cancelPendingDriveSync();
   onStatus?.('syncing');
 
-  debounceTimer = window.setTimeout(async () => {
-    debounceTimer = null;
+  const executeSave = async () => {
     try {
       const result = await saveDriveJsonNow(getState());
       onStatus?.(result.status);
@@ -401,5 +425,12 @@ export function scheduleDriveSave(
       }
       onStatus?.('offline');
     }
+  };
+
+  pendingSaveTask = executeSave;
+  debounceTimer = window.setTimeout(async () => {
+    debounceTimer = null;
+    pendingSaveTask = null;
+    await executeSave();
   }, DEBOUNCE_MS);
 }
