@@ -1520,9 +1520,39 @@
       stroke: var(--border-strong);
       stroke-width: 2;
     }
+    .rel-edge-line.is-hidden {
+      stroke: var(--accent, #917400);
+      stroke-dasharray: 6 4;
+    }
     .rel-edge-label-bg {
       fill: var(--bg-elev);
       stroke: var(--border-strong);
+    }
+    .rel-edge-label-bg.is-hidden {
+      stroke: var(--accent, #917400);
+      stroke-dasharray: 3 2;
+    }
+    .rel-attr-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 5px;
+      line-height: 1.5;
+    }
+    .rel-attr-btn.is-hidden {
+      border-color: var(--accent, #917400);
+      color: var(--accent, #917400);
+      background: var(--warn-bg, rgba(145, 116, 0, 0.08));
+    }
+    .rel-attr-btn.is-strong {
+      border-color: var(--danger, #dc2626);
+      color: var(--danger, #dc2626);
+    }
       stroke-width: 1;
     }
     .rel-edge-label-txt {
@@ -1760,11 +1790,20 @@
               <g id="relNodesLayer"></g>
             </svg>
           </div>
-          <div class="flex-row mt-3">
-            <select class="select" id="relFromSelect" style="width:auto;min-width:110px;"></select>
+          <div class="flex-row mt-3" style="flex-wrap:wrap;gap:6px;">
+            <select class="select" id="relFromSelect" style="width:auto;min-width:100px;"></select>
             <button type="button" class="btn btn-sm" id="relDirToggle" data-dir="both" title="클릭하여 단방향/양방향 전환">↔ 양방향</button>
-            <select class="select" id="relToSelect" style="width:auto;min-width:110px;"></select>
-            <input class="input" id="relLabelInput" placeholder="관계 라벨 (예: 의심, 조력, 스승/제자)" style="flex:1;min-width:160px;" />
+            <select class="select" id="relToSelect" style="width:auto;min-width:100px;"></select>
+            <select class="select" id="relVisibilitySelect" style="width:auto;min-width:96px;" title="공개/이면 관계 구분">
+              <option value="public">공개 (실선)</option>
+              <option value="hidden">이면 (점선)</option>
+            </select>
+            <select class="select" id="relIntensitySelect" style="width:auto;min-width:86px;" title="관계 강도">
+              <option value="1">강도: 약</option>
+              <option value="2" selected>강도: 중</option>
+              <option value="3">강도: 강</option>
+            </select>
+            <input class="input" id="relLabelInput" placeholder="관계 라벨 (예: 의심, 조력, 비밀 연락)" style="flex:1;min-width:150px;" />
             <button class="btn btn-primary btn-sm" id="btnAddRel">관계 추가</button>
           </div>
           <div class="rel-list" id="relList"></div>
@@ -3242,7 +3281,15 @@
             const relPairs = (state.relationships || []).filter(r => charIdSet.has(r.from) && charIdSet.has(r.to));
             if (relPairs.length) {
               const nameOf = (id) => (state.characters.find(c => c.id === id) || {}).name || '';
-              lines.push(`인물 관계: ${relPairs.map(r => `${nameOf(r.from)}${r.dir === 'to' ? '→' : '↔'}${nameOf(r.to)}(${r.label})`).join(', ')}`);
+              const intLabel = { 1: '약', 2: '중', 3: '강' };
+              lines.push(`인물 관계: ${relPairs.map(r => {
+                const tags = [];
+                if (r.visibility === 'hidden') tags.push('이면');
+                const lv = Number(r.intensity);
+                if (lv === 1 || lv === 3) tags.push(intLabel[lv]);
+                const suffix = tags.length ? `, ${tags.join('/')}` : '';
+                return `${nameOf(r.from)}${r.dir === 'to' ? '→' : '↔'}${nameOf(r.to)}(${r.label}${suffix})`;
+              }).join(', ')}`);
             }
           }
           lines.push('\n[요청]');
@@ -3697,6 +3744,9 @@
           if (angle > 90) angle -= 180;
           if (angle < -90) angle += 180;
 
+          const isHidden = r.visibility === 'hidden';
+          const intensity = [1, 2, 3].includes(Number(r.intensity)) ? Number(r.intensity) : 2;
+          const strokeWidth = intensity === 3 ? 3.4 : intensity === 1 ? 1.5 : 2.2;
           const txt = r.label || '관계';
           const pillW = Math.max(48, txt.length * 11 + 14);
           const markerAttrs = r.dir === 'both'
@@ -3704,9 +3754,9 @@
             : 'marker-end="url(#relArrowEnd)"';
           return `
             <g>
-              <line class="rel-edge-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${markerAttrs}></line>
+              <line class="rel-edge-line${isHidden ? ' is-hidden' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-width:${strokeWidth};" ${markerAttrs}></line>
               <g transform="translate(${mx}, ${my}) rotate(${angle.toFixed(1)})">
-                <rect class="rel-edge-label-bg" x="${-pillW / 2}" y="-11" width="${pillW}" height="22" rx="11"></rect>
+                <rect class="rel-edge-label-bg${isHidden ? ' is-hidden' : ''}" x="${-pillW / 2}" y="-11" width="${pillW}" height="22" rx="11"></rect>
                 <text class="rel-edge-label-txt" x="0" y="4" text-anchor="middle">${escapeHtml(txt)}</text>
               </g>
             </g>
@@ -3761,17 +3811,43 @@
         if (!activeRels.length) {
           listEl.innerHTML = '<div class="muted" style="font-size:12px;">아직 등록된 관계가 없습니다. 위에서 두 인물을 선택해 관계를 추가해 보세요.</div>';
         } else {
-          listEl.innerHTML = activeRels.map(r => `
+          const intNames = { 1: '약', 2: '중', 3: '강' };
+          listEl.innerHTML = activeRels.map(r => {
+            const isHidden = r.visibility === 'hidden';
+            const intensity = [1, 2, 3].includes(Number(r.intensity)) ? Number(r.intensity) : 2;
+            return `
             <div class="rel-row">
-              <div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
                 <strong>${escapeHtml(nameOf(r.from))}</strong>
                 <span class="muted" style="margin:0 6px;">${r.dir === 'to' ? '→' : '↔'}</span>
                 <strong>${escapeHtml(nameOf(r.to))}</strong>
                 <span class="tool-badge tool-gemini" style="margin-left:8px;">${escapeHtml(r.label)}</span>
+                <button type="button" class="rel-attr-btn${isHidden ? ' is-hidden' : ''}" data-toggle-rel-vis="${r.id}" title="클릭하여 공개/이면 전환">${isHidden ? '이면' : '공개'}</button>
+                <button type="button" class="rel-attr-btn${intensity === 3 ? ' is-strong' : ''}" data-cycle-rel-int="${r.id}" title="클릭하여 강도(약/중/강) 전환">강도:${intNames[intensity]}</button>
               </div>
               <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11.5px;" data-del-rel="${r.id}">삭제</button>
             </div>
-          `).join('');
+          `;
+          }).join('');
+          listEl.querySelectorAll('[data-toggle-rel-vis]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const rel = (state.relationships || []).find(x => x.id === btn.dataset.toggleRelVis);
+              if (!rel) return;
+              rel.visibility = rel.visibility === 'hidden' ? 'public' : 'hidden';
+              saveState();
+              renderRelationshipGraph();
+            });
+          });
+          listEl.querySelectorAll('[data-cycle-rel-int]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const rel = (state.relationships || []).find(x => x.id === btn.dataset.cycleRelInt);
+              if (!rel) return;
+              const cur = [1, 2, 3].includes(Number(rel.intensity)) ? Number(rel.intensity) : 2;
+              rel.intensity = cur === 3 ? 1 : cur + 1;
+              saveState();
+              renderRelationshipGraph();
+            });
+          });
           listEl.querySelectorAll('[data-del-rel]').forEach(btn => {
             btn.addEventListener('click', () => {
               state.relationships = state.relationships.filter(x => x.id !== btn.dataset.delRel);
@@ -4623,10 +4699,13 @@
           const from = document.getElementById('relFromSelect').value;
           const to = document.getElementById('relToSelect').value;
           const dir = document.getElementById('relDirToggle').dataset.dir || 'both';
+          const visibility = document.getElementById('relVisibilitySelect').value === 'hidden' ? 'hidden' : 'public';
+          const intensityRaw = Number(document.getElementById('relIntensitySelect').value);
+          const intensity = [1, 2, 3].includes(intensityRaw) ? intensityRaw : 2;
           const label = document.getElementById('relLabelInput').value.trim();
           if (!from || !to || from === to) { showToast('서로 다른 두 인물을 선택하세요.'); return; }
           if (!label) { showToast('관계 라벨을 입력하세요. (예: 의심, 조력)'); return; }
-          state.relationships.push({ id: uid('r'), from, to, dir, label });
+          state.relationships.push({ id: uid('r'), from, to, dir, label, visibility, intensity });
           document.getElementById('relLabelInput').value = '';
           saveState();
           renderRelationshipGraph();
