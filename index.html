@@ -1413,6 +1413,74 @@
       opacity: 0.92;
     }
 
+    /* Character Card Deep Profile & Core Grid */
+    .char-core-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .char-core-grid .field-label,
+    .char-deep-grid .field-label {
+      margin-bottom: 3px;
+      font-size: 11.5px;
+    }
+    .char-deep-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      padding: 6px 10px;
+    }
+    .char-deep-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .char-deep-details summary::-webkit-details-marker {
+      display: none;
+    }
+    .char-deep-details summary::before {
+      content: '▸';
+      display: inline-block;
+      margin-right: 6px;
+      font-size: 11px;
+      transition: transform 0.15s ease;
+    }
+    .char-deep-details[open] summary::before {
+      transform: rotate(90deg);
+    }
+    .char-deep-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .char-deep-grid .char-full-row {
+      grid-column: 1 / -1;
+    }
+    .char-compact-meta {
+      font-size: 11px;
+      color: var(--text-faint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      .char-core-grid,
+      .char-deep-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Character Relationship Graph (인물 관계도) */
     .rel-graph-wrap {
       border: 1px solid var(--border);
@@ -2690,6 +2758,12 @@
         if (c.need && c.need.trim()) parts.push(`결핍: ${c.need.trim()}`);
         if (c.flaw && c.flaw.trim()) parts.push(`약점/모순: ${c.flaw.trim()}`);
         if (c.conflictAxis && c.conflictAxis.trim()) parts.push(`대립축: ${c.conflictAxis.trim()}`);
+        if (c.voice && c.voice.trim()) parts.push(`화법/문체: ${c.voice.trim()}`);
+        if (c.tell && c.tell.trim()) parts.push(`습관/버릇: ${c.tell.trim()}`);
+        if (c.secret && c.secret.trim()) parts.push(`비밀: ${c.secret.trim()}`);
+        if (c.blindSpot && c.blindSpot.trim()) parts.push(`사각지대: ${c.blindSpot.trim()}`);
+        if (c.taboo && c.taboo.trim()) parts.push(`한계선/대가: ${c.taboo.trim()}`);
+        if (c.trigger && c.trigger.trim()) parts.push(`변화 트리거: ${c.trigger.trim()}`);
         if (!parts.length && c.compact && c.compact.trim()) return c.compact.trim();
         return parts.join(' / ');
       }
@@ -3740,7 +3814,18 @@
         if (!state.characters.length) {
           charList.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">등록된 캐릭터가 없습니다. "+ 캐릭터 추가"로 시작하세요.</div>`;
         } else {
-          charList.innerHTML = state.characters.map(c => `
+          charList.innerHTML = state.characters.map(c => {
+            const compactTxt = compileCharCompact(c);
+            const hasDeep = Boolean(
+              (c.voice && c.voice.trim()) ||
+              (c.tell && c.tell.trim()) ||
+              (c.secret && c.secret.trim()) ||
+              (c.blindSpot && c.blindSpot.trim()) ||
+              (c.taboo && c.taboo.trim()) ||
+              (c.trigger && c.trigger.trim())
+            );
+            const deepCount = [c.voice, c.tell, c.secret, c.blindSpot, c.taboo, c.trigger].filter(v => v && v.trim()).length;
+            return `
             <div class="item-card" data-cid="${c.id}">
               <div class="item-card-top">
                 <div style="flex:1;">
@@ -3751,32 +3836,85 @@
                 </div>
                 <button class="btn btn-danger btn-sm" data-del-char="${c.id}">삭제</button>
               </div>
-              <div class="flex-col" style="gap:8px;">
-                <div class="flex-row" style="gap:6px;align-items:center;flex-wrap:wrap;">
-                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="근원적 결핍 (Need)" style="flex:1;min-width:130px;" />
-                  <span class="muted" style="white-space:nowrap;">으로 인해</span>
-                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="표면적 욕망 (Want)" style="flex:1;min-width:130px;" />
-                  <span class="muted" style="white-space:nowrap;">을 원한다.</span>
+              <div class="char-core-grid">
+                <div>
+                  <label class="field-label">근원적 결핍 (Need)</label>
+                  <input class="input" data-field="need" value="${escapeHtml(c.need || '')}" placeholder="핵심 결핍 1줄" />
                 </div>
-                <div class="flex-row" style="gap:6px;align-items:center;flex-wrap:wrap;">
-                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="약점과 모순" style="flex:1;min-width:130px;" />
-                  <span class="muted" style="white-space:nowrap;">때문에</span>
-                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="대립축 (부딪히는 인물·가치)" style="flex:1;min-width:130px;" />
-                  <span class="muted" style="white-space:nowrap;">와 대립한다.</span>
+                <div>
+                  <label class="field-label">표면적 욕망 (Want)</label>
+                  <input class="input" data-field="want" value="${escapeHtml(c.want || '')}" placeholder="원하는 목표 1줄" />
                 </div>
+                <div>
+                  <label class="field-label">약점과 모순 (Flaw)</label>
+                  <input class="input" data-field="flaw" value="${escapeHtml(c.flaw || '')}" placeholder="내적 약점·모순 1줄" />
+                </div>
+                <div>
+                  <label class="field-label">대립축 (인물·가치)</label>
+                  <input class="input" data-field="conflictAxis" value="${escapeHtml(c.conflictAxis || '')}" placeholder="부딪히는 인물·가치 1줄" />
+                </div>
+              </div>
+              <details class="char-deep-details"${hasDeep ? ' open' : ''}>
+                <summary>
+                  <span>심화 프로필 <span class="muted" style="font-weight:400;">(화법 · 버릇 · 비밀 · 금기 · 트리거)</span></span>
+                  <span class="muted" data-deep-count="${c.id}" style="font-size:11px;font-weight:500;">${deepCount}/6 입력</span>
+                </summary>
+                <div class="char-deep-grid">
+                  <div>
+                    <label class="field-label">발화·문체 지문</label>
+                    <input class="input" data-field="voice" value="${escapeHtml(c.voice || '')}" placeholder="말투 길이, 어휘 결, 격앙 시 변화" />
+                  </div>
+                  <div>
+                    <label class="field-label">신체 습관·버릇</label>
+                    <input class="input" data-field="tell" value="${escapeHtml(c.tell || '')}" placeholder="긴장/거짓말 시 미세 행동 (예: 영수증 접음)" />
+                  </div>
+                  <div>
+                    <label class="field-label">비밀 (숨기는 사실)</label>
+                    <input class="input" data-field="secret" value="${escapeHtml(c.secret || '')}" placeholder="남에게 숨기는 사실" />
+                  </div>
+                  <div>
+                    <label class="field-label">사각지대 (모르는 사실)</label>
+                    <input class="input" data-field="blindSpot" value="${escapeHtml(c.blindSpot || '')}" placeholder="이 인물이 아직 모르는 사실" />
+                  </div>
+                  <div>
+                    <label class="field-label">도덕적 한계선 & 대가</label>
+                    <input class="input" data-field="taboo" value="${escapeHtml(c.taboo || '')}" placeholder="안 넘으려는 선과 넘을 때의 비용" />
+                  </div>
+                  <div>
+                    <label class="field-label">태도 변화 트리거</label>
+                    <input class="input" data-field="trigger" value="${escapeHtml(c.trigger || '')}" placeholder="방어기제가 켜지는 말·사건·수치" />
+                  </div>
+                </div>
+              </details>
+              <div class="char-compact-meta">
+                <span data-char-tok="${c.id}">AI 주입 프로필 약 ${estimateTokens(compactTxt)} tok · 빈 항목은 프롬프트에서 제외됩니다.</span>
               </div>
               <div>
-                <label class="field-label">기타 인물 메모 <span class="badge-excluded">프롬프트 미반영</span></label>
-                <textarea class="textarea" data-field="full" rows="2" placeholder="자유 메모 (기본 프롬프트 미투입)">${escapeHtml(c.full || '')}</textarea>
+                <label class="field-label">작가용 자유 메모 <span class="badge-excluded">프롬프트 미반영</span></label>
+                <textarea class="textarea" data-field="full" rows="2" placeholder="초안 아이디어, 구버전 설정, 배경 근거 (AI 프롬프트 미투입)">${escapeHtml(c.full || '')}</textarea>
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
           charList.querySelectorAll('.item-card').forEach(card => {
             const id = card.dataset.cid;
             card.querySelectorAll('[data-field]').forEach(el => {
               el.addEventListener('input', () => {
                 const c = state.characters.find(x => x.id === id);
-                if (c) { c[el.dataset.field] = el.value; c.compact = compileCharCompact(c); saveState(); renderHeader(); if (el.dataset.field === 'name' || el.dataset.field === 'role') renderRelationshipGraph(); }
+                if (c) {
+                  c[el.dataset.field] = el.value;
+                  c.compact = compileCharCompact(c);
+                  const tokEl = card.querySelector(`[data-char-tok="${id}"]`);
+                  if (tokEl) tokEl.textContent = `AI 주입 프로필 약 ${estimateTokens(c.compact)} tok · 빈 항목은 프롬프트에서 제외됩니다.`;
+                  const deepCountEl = card.querySelector(`[data-deep-count="${id}"]`);
+                  if (deepCountEl) {
+                    const cnt = [c.voice, c.tell, c.secret, c.blindSpot, c.taboo, c.trigger].filter(v => v && v.trim()).length;
+                    deepCountEl.textContent = `${cnt}/6 입력`;
+                  }
+                  saveState();
+                  renderHeader();
+                  if (el.dataset.field === 'name' || el.dataset.field === 'role') renderRelationshipGraph();
+                }
               });
             });
           });
@@ -4467,7 +4605,7 @@
 
         // Add Bible Entities
         document.getElementById('btnAddChar').addEventListener('click', () => {
-          state.characters.push({ id: uid('c'), name: '새 캐릭터', role: '조연', want: '', need: '', flaw: '', conflictAxis: '', compact: '', full: '' });
+          state.characters.push({ id: uid('c'), name: '새 캐릭터', role: '조연', want: '', need: '', flaw: '', conflictAxis: '', voice: '', tell: '', secret: '', blindSpot: '', taboo: '', trigger: '', compact: '', full: '' });
           saveState(); renderBibleTab(); renderHeader();
         });
         document.getElementById('btnAutoLayoutRel').addEventListener('click', () => {
