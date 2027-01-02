@@ -4695,7 +4695,12 @@
     import { isDriveAuthenticated, subscribeDriveAuth } from './src/auth/driveAuth.ts';
     import { readPlotState, writePlotState } from './src/state/plotStore.ts';
 
-    const host = document.querySelector('.header-actions, .topbar-actions, .sidebar-footer, header') || document.body;
+    const host =
+      document.querySelector('.header-actions') ||
+      document.querySelector('.topbar-actions') ||
+      document.querySelector('header') ||
+      document.querySelector('.sidebar-footer') ||
+      document.body;
     if (host) {
       const bar = mountSyncBar(host);
       const sidebarHost = document.querySelector('#appSidebar .sidebar-footer') || document.getElementById('appSidebar') || document.body;
