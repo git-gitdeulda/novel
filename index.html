@@ -1814,9 +1814,13 @@
           샘플 프로젝트 불러오기
         </button>
         -->
-        <button class="btn btn-danger btn-sm" id="btnNewBlankProject">
+        <button class="btn btn-sm" id="btnCreateNewProject">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          빈 프로젝트 만들기
+          새로운 프로젝트 만들기
+        </button>
+        <button class="btn btn-danger btn-sm" id="btnNewBlankProject">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          현재 프로젝트 초기화
         </button>
         <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
       </div>
@@ -5047,14 +5051,25 @@
             ]
           });
         });
+        document.getElementById('btnCreateNewProject').addEventListener('click', () => {
+          try { localStorage.removeItem('novel_sync_meta'); } catch (e) {}
+          const nextState = normalizeState(createBlankData());
+          nextState.meta.title = '새 프로젝트';
+          state = nextState;
+          activeSceneId = state.scenes[0].id;
+          linterSceneId = state.scenes[0].id;
+          saveState();
+          switchTab('bible');
+          showToast('새 프로젝트를 생성했습니다.');
+        });
         document.getElementById('btnNewBlankProject').addEventListener('click', () => {
           openModal({
-            title: '빈 프로젝트로 새로 시작',
-            body: '현재 입력 중인 모든 데이터가 삭제됩니다. 삭제하시겠습니까? (필요하다면 먼저 JSON 백업을 내려받으세요.)',
+            title: '현재 프로젝트 초기화',
+            body: '현재 프로젝트 내용을 전부 초기화합니다. 필요한 경우 미리 프로젝트 JSON 백업을 해두세요.',
             actions: [
               { label: '취소' },
               {
-                label: '삭제 후 빈 프로젝트 시작',
+                label: '초기화',
                 className: 'btn-danger',
                 onClick: () => {
                   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -5063,7 +5078,7 @@
                   linterSceneId = state.scenes[0].id;
                   saveState();
                   switchTab('bible');
-                  showToast('모든 데이터를 삭제하고 빈 프로젝트를 생성했습니다.');
+                  showToast('현재 프로젝트를 초기화했습니다.');
                 }
               }
             ]
