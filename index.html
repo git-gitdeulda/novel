@@ -1488,7 +1488,10 @@
       background: var(--bg-soft);
       overflow: hidden;
       position: relative;
-      height: 620px;
+      width: 100%;
+      aspect-ratio: 720 / 480;
+      height: auto;
+      max-height: 620px;
       touch-action: none;
     }
     .bible-chars-layout {
@@ -1507,7 +1510,8 @@
         grid-template-columns: 1fr;
       }
       .rel-graph-wrap {
-        height: 420px;
+        aspect-ratio: 720 / 480;
+        height: auto;
       }
     }
     .rel-graph-svg {
@@ -1527,6 +1531,7 @@
     .rel-edge-label-bg {
       fill: var(--bg-elev);
       stroke: var(--border-strong);
+      stroke-width: 1;
     }
     .rel-edge-label-bg.is-hidden {
       stroke: var(--accent, #917400);
@@ -1553,11 +1558,9 @@
       border-color: var(--danger, #dc2626);
       color: var(--danger, #dc2626);
     }
-      stroke-width: 1;
-    }
     .rel-edge-label-txt {
       fill: var(--text);
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 600;
       font-family: var(--font-sans);
     }
@@ -1566,18 +1569,18 @@
     .rel-node-rect {
       fill: var(--bg-elev);
       stroke: var(--gemini);
-      stroke-width: 1.8;
+      stroke-width: 2;
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
     }
     .rel-node-name {
       fill: var(--text);
-      font-size: 12.5px;
+      font-size: 15px;
       font-weight: 700;
       font-family: var(--font-sans);
     }
     .rel-node-role {
       fill: var(--text-muted);
-      font-size: 10px;
+      font-size: 12px;
       font-family: var(--font-sans);
     }
     .rel-list {
@@ -3729,8 +3732,8 @@
             oy = cny * offset;
           }
 
-          const rx = 58;
-          const ry = 27;
+          const rx = 68;
+          const ry = 32;
           const edgeOffset = 1 / Math.hypot(ux / rx, uy / ry);
           const pad = Math.min(edgeOffset + 4, dist * 0.42);
           const x1 = p1.x + ux * pad + ox;
@@ -3748,7 +3751,7 @@
           const intensity = [1, 2, 3].includes(Number(r.intensity)) ? Number(r.intensity) : 2;
           const strokeWidth = intensity === 3 ? 3.4 : intensity === 1 ? 1.5 : 2.2;
           const txt = r.label || '관계';
-          const pillW = Math.max(48, txt.length * 11 + 14);
+          const pillW = Math.max(58, txt.length * 12.5 + 18);
           const markerAttrs = r.dir === 'both'
             ? 'marker-start="url(#relArrowStart)" marker-end="url(#relArrowEnd)"'
             : 'marker-end="url(#relArrowEnd)"';
@@ -3756,8 +3759,8 @@
             <g>
               <line class="rel-edge-line${isHidden ? ' is-hidden' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke-width:${strokeWidth};" ${markerAttrs}></line>
               <g transform="translate(${mx}, ${my}) rotate(${angle.toFixed(1)})">
-                <rect class="rel-edge-label-bg${isHidden ? ' is-hidden' : ''}" x="${-pillW / 2}" y="-11" width="${pillW}" height="22" rx="11"></rect>
-                <text class="rel-edge-label-txt" x="0" y="4" text-anchor="middle">${escapeHtml(txt)}</text>
+                <rect class="rel-edge-label-bg${isHidden ? ' is-hidden' : ''}" x="${-pillW / 2}" y="-13" width="${pillW}" height="26" rx="13"></rect>
+                <text class="rel-edge-label-txt" x="0" y="4.5" text-anchor="middle">${escapeHtml(txt)}</text>
               </g>
             </g>
           `;
@@ -3767,12 +3770,12 @@
           const p = state.nodePositions[c.id];
           const shortRole = (c.role || '').split('·')[0].trim().slice(0, 10);
           const nameTxt = c.name || '무명';
-          const nodeW = Math.max(116, nameTxt.length * 12 + 34);
+          const nodeW = Math.max(136, nameTxt.length * 14 + 44);
           return `
             <g class="rel-node-group" data-node-id="${c.id}" transform="translate(${p.x}, ${p.y})">
-              <rect class="rel-node-rect" x="${-nodeW / 2}" y="-24" width="${nodeW}" height="48" rx="24"></rect>
-              <text class="rel-node-name" x="0" y="-2" text-anchor="middle">${escapeHtml(nameTxt)}</text>
-              <text class="rel-node-role" x="0" y="13" text-anchor="middle">${escapeHtml(shortRole || '인물')}</text>
+              <rect class="rel-node-rect" x="${-nodeW / 2}" y="-29" width="${nodeW}" height="58" rx="29"></rect>
+              <text class="rel-node-name" x="0" y="-3" text-anchor="middle">${escapeHtml(nameTxt)}</text>
+              <text class="rel-node-role" x="0" y="15" text-anchor="middle">${escapeHtml(shortRole || '인물')}</text>
             </g>
           `;
         }).join('');
@@ -3790,8 +3793,8 @@
             const onMove = (ev) => {
               const p = getSvgCoord(ev);
               state.nodePositions[nid] = {
-                x: Math.max(94, Math.min(626, Math.round(p.x))),
-                y: Math.max(60, Math.min(420, Math.round(p.y)))
+                x: Math.max(76, Math.min(644, Math.round(p.x))),
+                y: Math.max(40, Math.min(440, Math.round(p.y)))
               };
               renderRelationshipGraph();
             };
