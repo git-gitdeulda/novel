@@ -1,25 +1,25 @@
 /* Phase 1: Theme & color tokens (non-destructive alongside inline styles) */
 :root {
-  --nw-bg: #f8fafc;
-  --nw-surface: #ffffff;
+  --nw-bg: #FDFCF8;
+  --nw-surface: #e2e2e2;
   --nw-surface-muted: #f1f5f9;
-  --nw-text: #0f172a;
+  --nw-text: #1B1e23;
   --nw-text-muted: #475569;
   --nw-border: #e2e8f0;
-  --nw-accent: #4f46e5;
+  --nw-accent: #917400;
   --nw-accent-contrast: #ffffff;
-  --nw-success: #16a34a;
+  --nw-success: #408a45;
   --nw-warning: #d97706;
-  --nw-danger: #dc2626;
+  --nw-danger: #b75550;
 }
 
 [data-theme="dark"] {
-  --nw-bg: #0f172a;
-  --nw-surface: #1e293b;
+  --nw-bg: #131311;
+  --nw-surface: #1e1e1e;
   --nw-surface-muted: #334155;
-  --nw-text: #f8fafc;
+  --nw-text: #dfe0e1;
   --nw-text-muted: #94a3b8;
   --nw-border: #334155;
-  --nw-accent: #818cf8;
-  --nw-accent-contrast: #0f172a;
+  --nw-accent: #efcb3b;
+  --nw-accent-contrast: #131311;
 }
