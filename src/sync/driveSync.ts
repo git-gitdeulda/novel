@@ -53,6 +53,10 @@ function authHeaders(): HeadersInit {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+function driveFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  return fetch(input, { ...init, cache: 'no-store' });
+}
+
 class DriveApiError extends Error {
   status: number;
 
@@ -96,7 +100,7 @@ const SYNC_FOLDER_NAME = 'GITDEULDA_NOVEL';
 
 export async function findOrCreateDriveFolder(folderName = SYNC_FOLDER_NAME): Promise<string> {
   const query = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const listRes = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
+  const listRes = await driveFetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
     headers: authHeaders(),
   });
   if (!listRes.ok) throw new Error(`Drive folder list failed: ${listRes.status}`);
@@ -106,7 +110,7 @@ export async function findOrCreateDriveFolder(folderName = SYNC_FOLDER_NAME): Pr
     return listJson.files[0].id;
   }
 
-  const createRes = await fetch(`${DRIVE_API}?fields=id,name`, {
+  const createRes = await driveFetch(`${DRIVE_API}?fields=id,name`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' }),
@@ -120,14 +124,14 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
   const meta = readSyncMeta();
 
   if (meta.fileId) {
-    const directRes = await fetch(`${DRIVE_API}/${meta.fileId}?fields=id,name,modifiedTime,trashed`, {
+    const directRes = await driveFetch(`${DRIVE_API}/${meta.fileId}?fields=id,name,modifiedTime,trashed`, {
       headers: authHeaders(),
     });
     if (directRes.ok) {
       const file = (await directRes.json()) as DriveFileMeta & { trashed?: boolean };
       if (!file.trashed) {
         if (file.name !== filename) {
-          const renameRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,name,modifiedTime`, {
+          const renameRes = await driveFetch(`${DRIVE_API}/${file.id}?fields=id,name,modifiedTime`, {
             method: 'PATCH',
             headers: { ...authHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: filename }),
@@ -151,7 +155,7 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
 
   const folderId = await findOrCreateDriveFolder();
   const listQuery = encodeURIComponent(`'${folderId}' in parents and trashed=false and mimeType='application/json'`);
-  const listRes = await fetch(`${DRIVE_API}?q=${listQuery}&fields=files(id,name,modifiedTime)&spaces=drive`, {
+  const listRes = await driveFetch(`${DRIVE_API}?q=${listQuery}&fields=files(id,name,modifiedTime)&spaces=drive`, {
     headers: authHeaders(),
   });
   if (!listRes.ok) throw new Error(`Drive list failed: ${listRes.status}`);
@@ -168,7 +172,7 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
     targetName = `${base} ${idx}.json`;
   }
 
-  const createRes = await fetch(`${DRIVE_API}?fields=id,name,modifiedTime`, {
+  const createRes = await driveFetch(`${DRIVE_API}?fields=id,name,modifiedTime`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: targetName, mimeType: 'application/json', parents: [folderId] }),
@@ -182,13 +186,13 @@ export async function findOrCreateDriveFile(filename = DEFAULT_FILENAME): Promis
 
 export async function loadDriveJson(fileId?: string, filename = DEFAULT_FILENAME): Promise<{ data: PlotState | null; modifiedTime: string | null }> {
   const file = fileId ? { id: fileId } : await findOrCreateDriveFile(filename);
-  const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
+  const metaRes = await driveFetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
     headers: authHeaders(),
   });
   if (!metaRes.ok) throw new Error(`Drive metadata failed: ${metaRes.status}`);
   const remoteMeta = (await metaRes.json()) as DriveFileMeta;
 
-  const contentRes = await fetch(`${DRIVE_API}/${file.id}?alt=media`, {
+  const contentRes = await driveFetch(`${DRIVE_API}/${file.id}?alt=media`, {
     headers: authHeaders(),
   });
   if (!contentRes.ok) throw new Error(`Drive download failed: ${contentRes.status}`);
@@ -206,7 +210,7 @@ export async function deleteLegacyWorkbenchFiles(): Promise<void> {
   const query = encodeURIComponent(
     `'${folderId}' in parents and trashed=false and name contains 'novel-workbench'`,
   );
-  const res = await fetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
+  const res = await driveFetch(`${DRIVE_API}?q=${query}&fields=files(id,name)&spaces=drive`, {
     headers: authHeaders(),
   });
   if (!res.ok) return;
@@ -217,7 +221,7 @@ export async function deleteLegacyWorkbenchFiles(): Promise<void> {
   const meta = readSyncMeta();
   const deletedIds = new Set<string>();
   for (const file of legacyFiles) {
-    const delRes = await fetch(`${DRIVE_API}/${file.id}`, {
+    const delRes = await driveFetch(`${DRIVE_API}/${file.id}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -237,7 +241,18 @@ export async function initialConnectSync(
   await deleteLegacyWorkbenchFiles().catch(() => {});
   const meta = readSyncMeta();
   if (meta.fileId) {
-    return 'synced';
+    const checkRes = await driveFetch(`${DRIVE_API}/${meta.fileId}?fields=id,trashed`, {
+      headers: authHeaders(),
+    });
+    if (checkRes.ok) {
+      const remoteFile = (await checkRes.json()) as { id: string; trashed?: boolean };
+      if (!remoteFile.trashed) {
+        return 'synced';
+      }
+    }
+    if (checkRes.status === 404 || checkRes.ok) {
+      writeSyncMeta({ fileId: null, lastSyncedModifiedTime: null });
+    }
   }
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   if (!isLocalEmpty) {
@@ -259,7 +274,7 @@ export async function initialConnectSync(
 export async function listDriveFiles(): Promise<DriveFileMeta[]> {
   const folderId = await findOrCreateDriveFolder();
   const query = encodeURIComponent(`'${folderId}' in parents and trashed=false and mimeType='application/json'`);
-  const res = await fetch(
+  const res = await driveFetch(
     `${DRIVE_API}?q=${query}&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime,size)&spaces=drive`,
     { headers: authHeaders() },
   );
@@ -274,7 +289,7 @@ export async function selectDriveFile(fileId: string): Promise<PlotState | null>
 }
 
 export async function deleteDriveFile(fileId: string): Promise<void> {
-  const res = await fetch(`${DRIVE_API}/${fileId}`, {
+  const res = await driveFetch(`${DRIVE_API}/${fileId}`, {
     method: 'DELETE',
     headers: authHeaders(),
   });
@@ -295,7 +310,7 @@ export async function saveDriveJsonNow(
   const meta = readSyncMeta();
 
   if (!options.force) {
-    const metaRes = await fetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
+    const metaRes = await driveFetch(`${DRIVE_API}/${file.id}?fields=id,modifiedTime`, {
       headers: authHeaders(),
     });
     if (!metaRes.ok) throw new DriveApiError(`Drive conflict check failed: ${metaRes.status}`, metaRes.status);
@@ -311,7 +326,7 @@ export async function saveDriveJsonNow(
   }
 
   activeAbortController = new AbortController();
-  const uploadRes = await fetch(`${DRIVE_UPLOAD_API}/${file.id}?uploadType=media&fields=id,modifiedTime`, {
+  const uploadRes = await driveFetch(`${DRIVE_UPLOAD_API}/${file.id}?uploadType=media&fields=id,modifiedTime`, {
     method: 'PATCH',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify(state),
@@ -344,7 +359,7 @@ export async function resolveConflictSaveCopyAndLoadRemote(state: PlotState): Pr
   const copyName = `novel-workbench-conflict-${stamp}.json`;
 
   const folderId = await findOrCreateDriveFolder();
-  const createRes = await fetch(`${DRIVE_API}?fields=id`, {
+  const createRes = await driveFetch(`${DRIVE_API}?fields=id`, {
     method: 'POST',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: copyName, mimeType: 'application/json', parents: [folderId] }),
@@ -352,7 +367,7 @@ export async function resolveConflictSaveCopyAndLoadRemote(state: PlotState): Pr
   if (!createRes.ok) throw new Error(`Drive conflict copy create failed: ${createRes.status}`);
   const copyFile = (await createRes.json()) as { id: string };
 
-  const uploadRes = await fetch(`${DRIVE_UPLOAD_API}/${copyFile.id}?uploadType=media`, {
+  const uploadRes = await driveFetch(`${DRIVE_UPLOAD_API}/${copyFile.id}?uploadType=media`, {
     method: 'PATCH',
     headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify(state),
