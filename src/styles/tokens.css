@@ -1,7 +1,7 @@
 /* Phase 1: Theme & color tokens (non-destructive alongside inline styles) */
 :root {
-  --nw-bg: #FDFCF8;
-  --nw-surface: #e2e2e2;
+  --nw-bg: #e2e2e2;
+  --nw-surface: #FDFCF8;
   --nw-surface-muted: #f1f5f9;
   --nw-text: #1B1e23;
   --nw-text-muted: #475569;
