@@ -1068,6 +1068,9 @@
     .chip-toggle.filter-custom.on { background: var(--hl-custom-bd); border-color: var(--hl-custom-bd); color: #fff; }
 
     /* Step 5 Side-by-Side Comparison */
+    .grid-orch.step5-full-row {
+      grid-template-columns: 1fr;
+    }
     .step5-compare-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -3579,6 +3582,8 @@
         const draftInput = document.getElementById('orchDraftInput');
         const cardTitle = document.getElementById('orchDraftCardTitle');
         const isStep5 = activeStep === 5;
+        const orchGrid = document.querySelector('#panel-orch .grid-orch');
+        if (orchGrid) orchGrid.classList.toggle('step5-full-row', isStep5);
         if (wrap) wrap.className = isStep5 ? 'step5-compare-grid' : '';
         if (leftPane) leftPane.style.display = isStep5 ? 'flex' : 'none';
         if (rightHeader) rightHeader.style.display = isStep5 ? 'flex' : 'none';
