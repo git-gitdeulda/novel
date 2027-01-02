@@ -113,7 +113,12 @@ export function mountSyncBar(container: HTMLElement): SyncBarController {
   });
 
   bar.append(badge, button);
-  container.appendChild(bar);
+  const guideBtn = container.querySelector('#btnOpenGuide');
+  if (guideBtn && guideBtn.parentElement === container) {
+    guideBtn.insertAdjacentElement('afterend', bar);
+  } else {
+    container.appendChild(bar);
+  }
 
   return {
     setStatus,
