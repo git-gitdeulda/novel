@@ -2233,6 +2233,13 @@
             </div>
             <div id="orchDraftCompareWrap">
               <div class="step5-pane" id="step5LeftPane" style="display:none;">
+                <div id="step5LinterBox" style="padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
+                  <div class="flex-between mb-2">
+                    <strong style="font-size:13px;">AI 문체 감지기 (4단계 초고 진단)</strong>
+                    <span class="step5-score-badge" id="step5LinterSummary">-</span>
+                  </div>
+                  <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;font-size:12.5px;"></div>
+                </div>
                 <div class="step5-pane-header">
                   <strong style="font-size:13px;">4단계 초고 (감지 하이라이트)</strong>
                   <div class="step5-hl-legend">
@@ -2242,14 +2249,7 @@
                     <span class="step5-hl-legend-item"><span class="step5-hl-dot" style="background:var(--hl-custom-bd);"></span>금지어</span>
                   </div>
                 </div>
-                <div class="hl-preview" id="step5HighlightedDraft" style="max-height:570px;overflow-y:auto;"></div>
-                <div id="step5LinterBox" style="padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft);">
-                  <div class="flex-between mb-2">
-                    <strong style="font-size:13px;">AI 문체 감지기 (4단계 초고 진단)</strong>
-                    <span class="step5-score-badge" id="step5LinterSummary">-</span>
-                  </div>
-                  <div id="step5LinterList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;font-size:12.5px;"></div>
-                </div>
+                <div class="hl-preview" id="step5HighlightedDraft" style="min-height:330px;max-height:855px;overflow-y:auto;"></div>
               </div>
               <div class="step5-pane" id="step5RightPane">
                 <div class="step5-pane-header" id="step5RightHeader" style="display:none;">
@@ -3598,7 +3598,10 @@
         if (wrap) wrap.className = isStep5 ? 'step5-compare-grid' : '';
         if (leftPane) leftPane.style.display = isStep5 ? 'flex' : 'none';
         if (rightHeader) rightHeader.style.display = isStep5 ? 'flex' : 'none';
-        if (draftInput) draftInput.rows = isStep5 ? 20 : 10;
+        if (draftInput) {
+          draftInput.rows = isStep5 ? 15 : 10;
+          draftInput.style.minHeight = isStep5 ? '330px' : '';
+        }
         if (cardTitle) cardTitle.textContent = isStep5 ? '문체 교정 · 초고 vs 교정 원고 비교' : '현재 씬 원고 붙여넣기 / 편집';
         if (!isStep5) return;
 
