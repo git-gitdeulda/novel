@@ -10,6 +10,25 @@
   <title>깃들다 - 소설 작업기</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta name="google-drive-client-id" content="459404694412-t0buu5r0kbs5kmjoa1hof6uunj3unbuh.apps.googleusercontent.com" />
+  <meta name="app-version" content="2027-01-02T11:57:00" />
+  <script>
+    (function () {
+      const localMeta = document.querySelector('meta[name="app-version"]');
+      const localVer = localMeta ? localMeta.getAttribute('content') : '';
+      if (!localVer) return;
+      fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+        .then(res => (res.ok ? res.text() : ''))
+        .then(html => {
+          const match = html.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+          const remoteVer = match ? match[1] : '';
+          if (remoteVer && remoteVer !== localVer && sessionStorage.getItem('novel_reloaded_ver') !== remoteVer) {
+            sessionStorage.setItem('novel_reloaded_ver', remoteVer);
+            location.reload();
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
   <style>
     :root {
       --bg: #e2e2e2;
