@@ -8,13 +8,60 @@ export interface DriveAuthState {
 
 type TokenListener = (state: DriveAuthState) => void;
 
+const AUTH_STORAGE_KEY = 'nw_drive_auth_state';
+
 const listeners = new Set<TokenListener>();
-let authState: DriveAuthState = {
-  accessToken: null,
-  expiresAt: null,
-  expired: false,
-};
 let expiryTimer: number | null = null;
+
+function persistAuthState(state: DriveAuthState): void {
+  try {
+    if (state.accessToken && state.expiresAt) {
+      window.sessionStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({ accessToken: state.accessToken, expiresAt: state.expiresAt }),
+      );
+    } else {
+      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadInitialAuthState(): DriveAuthState {
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return { accessToken: null, expiresAt: null, expired: false };
+    const parsed = JSON.parse(raw) as { accessToken?: string; expiresAt?: number };
+    if (!parsed.accessToken || !parsed.expiresAt) {
+      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      return { accessToken: null, expiresAt: null, expired: false };
+    }
+    if (Date.now() >= parsed.expiresAt) {
+      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      return { accessToken: null, expiresAt: null, expired: true };
+    }
+    return { accessToken: parsed.accessToken, expiresAt: parsed.expiresAt, expired: false };
+  } catch {
+    return { accessToken: null, expiresAt: null, expired: false };
+  }
+}
+
+let authState: DriveAuthState = loadInitialAuthState();
+
+function scheduleExpiryTimer(expiresAt: number): void {
+  clearExpiryTimer();
+  const remainingMs = Math.max(0, expiresAt - Date.now());
+  expiryTimer = window.setTimeout(() => {
+    authState = { accessToken: null, expiresAt: null, expired: true };
+    persistAuthState(authState);
+    notify();
+  }, remainingMs);
+}
+
+if (authState.accessToken && authState.expiresAt) {
+  scheduleExpiryTimer(authState.expiresAt);
+}
 
 function clearExpiryTimer(): void {
   if (expiryTimer !== null) {
@@ -33,6 +80,7 @@ export function getDriveAuthState(): DriveAuthState {
   if (authState.accessToken && authState.expiresAt && Date.now() >= authState.expiresAt) {
     clearExpiryTimer();
     authState = { accessToken: null, expiresAt: null, expired: true };
+    persistAuthState(authState);
   }
   return { ...authState };
 }
@@ -55,10 +103,8 @@ export function setDriveAccessToken(accessToken: string, expiresInSeconds = 3600
     expiresAt,
     expired: false,
   };
-  expiryTimer = window.setTimeout(() => {
-    authState = { accessToken: null, expiresAt: null, expired: true };
-    notify();
-  }, expiresInSeconds * 1000);
+  persistAuthState(authState);
+  scheduleExpiryTimer(expiresAt);
   notify();
 }
 
@@ -129,6 +175,7 @@ export function signOutGoogleDrive(): void {
   clearExpiryTimer();
   const token = authState.accessToken;
   authState = { accessToken: null, expiresAt: null, expired: false };
+  persistAuthState(authState);
   notify();
 
   const googleObj = (window as unknown as {
