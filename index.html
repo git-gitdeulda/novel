@@ -619,6 +619,7 @@
       flex-shrink: 0;
     }
     .tl-dot.st-idea { background: var(--text-faint); }
+    .tl-dot.st-working { background: var(--danger); }
     .tl-dot.st-research { background: var(--pickle); }
     .tl-dot.st-draft { background: var(--gemini); }
     .tl-dot.st-polish { background: var(--warn); }
@@ -2281,10 +2282,12 @@
       const STATUS_ORDER = ['아이디어', '자료조사', '초고', 'AI문체교정', '탈고'];
       const STATUS_CLASS = {
         '아이디어': 'st-idea',
+        '작업 중': 'st-working',
         '자료조사': 'st-research',
         '초고': 'st-draft',
         'AI문체교정': 'st-polish',
-        '탈고': 'st-done'
+        '탈고': 'st-done',
+        '완료': 'st-done'
       };
 
       const STEPS = [
