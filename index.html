@@ -1512,7 +1512,7 @@
     /* Character Card Deep Profile & Core Grid */
     .char-core-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 8px;
     }
     .char-core-grid .field-label,
@@ -1552,7 +1552,7 @@
     }
     .char-deep-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 8px;
       margin-top: 8px;
       padding-top: 8px;
@@ -4126,11 +4126,9 @@
               (c.voice && c.voice.trim()) ||
               (c.tell && c.tell.trim()) ||
               (c.secret && c.secret.trim()) ||
-              (c.blindSpot && c.blindSpot.trim()) ||
-              (c.taboo && c.taboo.trim()) ||
               (c.trigger && c.trigger.trim())
             );
-            const deepCount = [c.voice, c.tell, c.secret, c.blindSpot, c.taboo, c.trigger].filter(v => v && v.trim()).length;
+            const deepCount = [c.voice, c.tell, c.secret, c.trigger].filter(v => v && v.trim()).length;
             return `
             <div class="item-card" data-cid="${c.id}">
               <div class="item-card-top">
@@ -4164,8 +4162,8 @@
               </div>
               <details class="char-deep-details"${hasDeep ? ' open' : ''}>
                 <summary>
-                  <span>심화 프로필 <span class="muted" style="font-weight:400;">(화법 · 버릇 · 비밀 · 금기 · 트리거)</span></span>
-                  <span class="muted" data-deep-count="${c.id}" style="font-size:11px;font-weight:500;">${deepCount}/6 입력</span>
+                  <span>심화 프로필 <span class="muted" style="font-weight:400;">(화법 · 버릇 · 비밀 · 트리거)</span></span>
+                  <span class="muted" data-deep-count="${c.id}" style="font-size:11px;font-weight:500;">${deepCount}/4 입력</span>
                 </summary>
                 <div class="char-deep-grid">
                   <div>
@@ -4179,14 +4177,6 @@
                   <div>
                     <label class="field-label">비밀 (숨기는 사실)</label>
                     <input class="input" data-field="secret" value="${escapeHtml(c.secret || '')}" placeholder="남에게 숨기는 사실" />
-                  </div>
-                  <div>
-                    <label class="field-label">사각지대 (모르는 사실)</label>
-                    <input class="input" data-field="blindSpot" value="${escapeHtml(c.blindSpot || '')}" placeholder="이 인물이 아직 모르는 사실" />
-                  </div>
-                  <div>
-                    <label class="field-label">도덕적 한계선 & 대가</label>
-                    <input class="input" data-field="taboo" value="${escapeHtml(c.taboo || '')}" placeholder="안 넘으려는 선과 넘을 때의 비용" />
                   </div>
                   <div>
                     <label class="field-label">태도 변화 트리거</label>
@@ -4217,8 +4207,8 @@
                   if (tokEl) tokEl.textContent = `AI 주입 프로필 약 ${estimateTokens(c.compact)} tok · 빈 항목은 프롬프트에서 제외됩니다.`;
                   const deepCountEl = card.querySelector(`[data-deep-count="${id}"]`);
                   if (deepCountEl) {
-                    const cnt = [c.voice, c.tell, c.secret, c.blindSpot, c.taboo, c.trigger].filter(v => v && v.trim()).length;
-                    deepCountEl.textContent = `${cnt}/6 입력`;
+                    const cnt = [c.voice, c.tell, c.secret, c.trigger].filter(v => v && v.trim()).length;
+                    deepCountEl.textContent = `${cnt}/4 입력`;
                   }
                   saveState();
                   renderHeader();
