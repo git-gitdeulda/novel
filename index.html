@@ -1518,11 +1518,10 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
               <span>글 설정</span>
             </span>
-            <span class="tab-badge" id="badgeBibleCount">0</span>
           </button>
           <div class="side-subnav" id="sideBibleSubnav">
             <button class="side-subbtn active" data-side-bible="chars">1. 인물</button>
-            <button class="side-subbtn" data-side-bible="plot"><span>2. 사건 · 플롯</span><span class="side-mini-badge" id="badgeForeshadowOpen">0</span></button>
+            <button class="side-subbtn" data-side-bible="plot">2. 사건 · 플롯</button>
             <button class="side-subbtn" data-side-bible="world">3. 배경 · 주제</button>
             <button class="side-subbtn" data-side-bible="style">4. 시점 · 문체</button>
           </div>
@@ -3239,15 +3238,6 @@
         const target = Math.max(1, Number(state.meta.targetChars) || 40000);
         const headerProgEl = document.getElementById('headerProgressText');
         if (headerProgEl) headerProgEl.textContent = `${totalChars.toLocaleString()} / ${target.toLocaleString()}자`;
-        document.getElementById('badgeBibleCount').textContent =
-          state.characters.length + state.foreshadowing.length + state.scenes.length;
-
-        const openFsCount = state.foreshadowing.filter(f => f.status !== '회수').length;
-        const fsBadge = document.getElementById('badgeForeshadowOpen');
-        if (fsBadge) {
-          fsBadge.textContent = openFsCount;
-          fsBadge.className = 'side-mini-badge' + (openFsCount === 0 ? ' zero' : '');
-        }
         const lintScene = getScene(linterSceneId);
         const lintCount = lintScene ? (analyzeProse(lintScene.draft || '').flaggedSentences.length + analyzeProse(lintScene.draft || '').rhythmWarnings.length) : 0;
         const badge = document.getElementById('badgeLintCount');
