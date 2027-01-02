@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#171513" />
   <meta name="apple-mobile-web-app-title" content="NOVEL" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -508,6 +508,7 @@
       border-top: 1px solid var(--border);
       box-shadow: 0 -4px 16px rgba(25, 22, 18, 0.05);
       margin-top: auto;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     html[data-theme="dark"] .story-timeline {
       box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35);
