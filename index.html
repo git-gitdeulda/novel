@@ -1871,10 +1871,7 @@
 
       <!-- 1. 인물 (+ 인물 관계도) -->
       <div id="bible-chars" class="bible-panel">
-        <div class="flex-between mb-3">
-          <div class="muted">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
-          <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
-        </div>
+        <div class="muted mb-3">각 씬에서 체크된 <strong>등장 캐릭터</strong>의 압축 특성만 프롬프트에 투입됩니다.</div>
         <div class="bible-chars-layout">
           <div class="card mb-3" id="relGraphCard" style="display:none;">
           <div class="card-header">
@@ -1916,6 +1913,10 @@
           </div>
           <div class="rel-list" id="relList"></div>
         </div>
+          <div class="flex-between" style="margin-top:4px;">
+            <div class="card-title" style="font-size:16px;">등장인물</div>
+            <button class="btn btn-primary btn-sm" id="btnAddChar">+ 캐릭터 추가</button>
+          </div>
           <div class="chars-col" id="charList"></div>
         </div>
       </div>
