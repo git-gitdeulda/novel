@@ -13,6 +13,7 @@ export interface DriveFileMeta {
   id: string;
   name: string;
   modifiedTime?: string;
+  size?: string;
 }
 
 interface SyncMeta {
@@ -255,17 +256,31 @@ export async function listDriveFiles(): Promise<DriveFileMeta[]> {
   const folderId = await findOrCreateDriveFolder();
   const query = encodeURIComponent(`'${folderId}' in parents and trashed=false and mimeType='application/json'`);
   const res = await fetch(
-    `${DRIVE_API}?q=${query}&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)&spaces=drive`,
+    `${DRIVE_API}?q=${query}&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime,size)&spaces=drive`,
     { headers: authHeaders() },
   );
   if (!res.ok) throw new Error(`Drive file list failed: ${res.status}`);
   const json = (await res.json()) as { files?: DriveFileMeta[] };
-  return json.files ?? [];
+  return (json.files ?? []).filter((f) => f.size === undefined || Number(f.size) > 2);
 }
 
 export async function selectDriveFile(fileId: string): Promise<PlotState | null> {
   const { data } = await loadDriveJson(fileId);
   return data;
+}
+
+export async function deleteDriveFile(fileId: string): Promise<void> {
+  const res = await fetch(`${DRIVE_API}/${fileId}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  if (!res.ok && res.status !== 404) {
+    throw new DriveApiError(`Drive delete failed: ${res.status}`, res.status);
+  }
+  const meta = readSyncMeta();
+  if (meta.fileId === fileId) {
+    writeSyncMeta({ fileId: null, lastSyncedModifiedTime: null });
+  }
 }
 
 export async function saveDriveJsonNow(

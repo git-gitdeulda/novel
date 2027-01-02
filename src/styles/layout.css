@@ -78,6 +78,8 @@
 }
 
 .nw-drive-panel-item {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -91,6 +93,34 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.nw-drive-panel-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+.nw-drive-panel-item.is-pressing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 0;
+  background: rgba(220, 38, 38, 0.2);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: nw-drive-long-press 2s linear forwards;
+}
+
+@keyframes nw-drive-long-press {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 .nw-drive-panel-item-info {

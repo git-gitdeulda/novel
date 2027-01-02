@@ -1,6 +1,15 @@
 import { isDriveAuthenticated, subscribeDriveAuth } from '../auth/driveAuth';
 import { readPlotState, writePlotState } from '../state/plotStore';
-import { getSyncFilename, listDriveFiles, selectDriveFile, type DriveFileMeta } from '../sync/driveSync';
+import {
+  deleteDriveFile,
+  getSyncFilename,
+  listDriveFiles,
+  selectDriveFile,
+  type DriveFileMeta,
+} from '../sync/driveSync';
+
+const LONG_PRESS_MS = 2000;
+const MOVE_CANCEL_THRESHOLD_PX = 10;
 
 export interface DriveFilesPanelController {
   refresh: () => Promise<void>;
@@ -67,16 +76,18 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
     }
 
     for (const file of files) {
+      const displayName = file.name.replace(/\.json$/i, '');
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'nw-drive-panel-item';
+      item.title = '클릭/탭하여 열기 · 2초 꾹 눌러 삭제';
       if (file.name === activeName) {
         item.classList.add('is-active');
       }
 
       const nameEl = document.createElement('span');
       nameEl.className = 'nw-drive-panel-item-name';
-      nameEl.textContent = (file.name === activeName ? '● ' : '') + file.name.replace(/\.json$/i, '');
+      nameEl.textContent = (file.name === activeName ? '● ' : '') + displayName;
 
       const timeEl = document.createElement('span');
       timeEl.className = 'nw-drive-panel-item-time';
@@ -91,6 +102,9 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
       openFileBtn.className = 'nw-drive-panel-icon-btn';
       openFileBtn.textContent = '⬇';
       openFileBtn.title = 'JSON 파일로 열기/저장';
+      openFileBtn.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+      });
       openFileBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         try {
@@ -107,8 +121,81 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
         }
       });
 
+      let pressTimer: number | null = null;
+      let startX = 0;
+      let startY = 0;
+      let longPressTriggered = false;
+
+      const cancelLongPress = () => {
+        if (pressTimer !== null) {
+          window.clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        item.classList.remove('is-pressing');
+      };
+
+      item.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+      });
+
+      item.addEventListener('pointerdown', (ev) => {
+        if (isLoading) return;
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        if (openFileBtn.contains(ev.target as Node)) return;
+
+        cancelLongPress();
+        longPressTriggered = false;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        item.classList.add('is-pressing');
+
+        pressTimer = window.setTimeout(async () => {
+          pressTimer = null;
+          item.classList.remove('is-pressing');
+          longPressTriggered = true;
+          try {
+            navigator.vibrate?.(40);
+          } catch {
+            // ignore vibration errors
+          }
+
+          const ok = confirm(`"${displayName}" 파일을 Google Drive에서 삭제할까요?\n삭제한 파일은 복구할 수 없습니다.`);
+          if (!ok) return;
+
+          isLoading = true;
+          item.disabled = true;
+          try {
+            await deleteDriveFile(file.id);
+            await refresh();
+          } catch {
+            alert('Drive 파일을 삭제하는 중 오류가 발생했습니다.');
+            item.disabled = false;
+          } finally {
+            isLoading = false;
+          }
+        }, LONG_PRESS_MS);
+      });
+
+      item.addEventListener('pointermove', (ev) => {
+        if (pressTimer === null) return;
+        if (
+          Math.abs(ev.clientX - startX) > MOVE_CANCEL_THRESHOLD_PX ||
+          Math.abs(ev.clientY - startY) > MOVE_CANCEL_THRESHOLD_PX
+        ) {
+          cancelLongPress();
+        }
+      });
+
+      item.addEventListener('pointerup', cancelLongPress);
+      item.addEventListener('pointercancel', cancelLongPress);
+      item.addEventListener('pointerleave', cancelLongPress);
+
       item.append(infoEl, openFileBtn);
       item.addEventListener('click', async () => {
+        if (longPressTriggered) {
+          longPressTriggered = false;
+          return;
+        }
         if (isLoading) return;
         isLoading = true;
         item.disabled = true;
