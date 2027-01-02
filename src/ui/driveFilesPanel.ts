@@ -82,12 +82,15 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
       timeEl.className = 'nw-drive-panel-item-time';
       timeEl.textContent = formatDateTime(file.modifiedTime);
 
+      const infoEl = document.createElement('div');
+      infoEl.className = 'nw-drive-panel-item-info';
+      infoEl.append(nameEl, timeEl);
+
       const openFileBtn = document.createElement('button');
       openFileBtn.type = 'button';
       openFileBtn.className = 'nw-drive-panel-icon-btn';
       openFileBtn.textContent = '⬇';
       openFileBtn.title = 'JSON 파일로 열기/저장';
-      openFileBtn.style.marginLeft = '4px';
       openFileBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         try {
@@ -104,7 +107,7 @@ export function mountDriveFilesPanel(container: HTMLElement = document.body): Dr
         }
       });
 
-      item.append(nameEl, timeEl, openFileBtn);
+      item.append(infoEl, openFileBtn);
       item.addEventListener('click', async () => {
         if (isLoading) return;
         isLoading = true;

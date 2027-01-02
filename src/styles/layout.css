@@ -61,6 +61,7 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 13px;
+  flex-shrink: 0;
 }
 
 .nw-drive-panel-icon-btn:hover {
@@ -78,9 +79,10 @@
 
 .nw-drive-panel-item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
   padding: 8px 10px;
   border: 1px solid transparent;
@@ -89,6 +91,15 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.nw-drive-panel-item-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
 .nw-drive-panel-item:hover {

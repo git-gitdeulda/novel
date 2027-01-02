@@ -236,7 +236,10 @@ export async function initialConnectSync(
   await deleteLegacyWorkbenchFiles().catch(() => {});
   const isLocalEmpty = !localState || Object.keys(localState).length === 0;
   if (!isLocalEmpty) {
-    const res = await saveDriveJsonNow(localState);
+    // 로그인 시 로컬 작업 내용이 있으면 기존 드라이브 파일과 충돌을 일으키거나 덮어쓰지 않고
+    // 새로운 드라이브 파일로 저장한다.
+    writeSyncMeta({ fileId: null, lastSyncedModifiedTime: null });
+    const res = await saveDriveJsonNow(localState, { force: true });
     return res.status;
   }
 
