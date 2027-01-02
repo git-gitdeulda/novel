@@ -4003,7 +4003,7 @@
                       <span class="muted">→</span>
                       <strong>${escapeHtml(toChar.name)}</strong>
                     </div>
-                    <input class="input rel-pair-input" style="flex:1;min-width:120px;padding:4px 8px;font-size:12.5px;" data-rel-from="${fromChar.id}" data-rel-to="${toChar.id}" value="${rel ? escapeHtml(rel.label) : ''}" placeholder="관계 라벨 입력 (예: 의심, 조력)" />
+                    <input class="input rel-pair-input" style="flex:0 1 50%;max-width:50%;min-width:100px;padding:4px 8px;font-size:12.5px;" data-rel-from="${fromChar.id}" data-rel-to="${toChar.id}" value="${rel ? escapeHtml(rel.label) : ''}" placeholder="관계 라벨 입력 (예: 의심, 조력)" />
                     ${rel ? `
                       <button type="button" class="rel-attr-btn${isHidden ? ' is-hidden' : ''}" data-toggle-rel-vis="${rel.id}" title="클릭하여 공개/이면 전환">${isHidden ? '이면' : '공개'}</button>
                       <button type="button" class="rel-attr-btn${intensity === 3 ? ' is-strong' : ''}" data-cycle-rel-int="${rel.id}" title="클릭하여 강도(약/중/강) 전환">강도:${intNames[intensity]}</button>
